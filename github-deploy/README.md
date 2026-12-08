@@ -5,7 +5,6 @@ Aplikasi kasir baru yang dibuat dari referensi `Kasirin Fresin POS` tanpa mengub
 Fitur yang dipangkas dari aplikasi ini:
 
 - Halaman dapur
-- Delivery
 
 Fitur utama yang tetap tersedia:
 
@@ -35,7 +34,7 @@ Supabase:
 ## User dan merchant
 
 - Tab Settings > User berisi akun Admin dan daftar Merchant. Merchant baru dibuat bersama akun kasir (username dan PIN).
-- Setiap akun kasir selalu mendapat menu Pesanan, termasuk akun lama dengan akses menu tersimpan. Daftar dan tindakan pesanan kasir mengikuti merchant yang ditetapkan. Owner/Admin dapat memilih Semua merchant atau satu merchant di Dashboard dan Pesanan.
+- Owner/Admin bisa mengaktifkan atau menonaktifkan menu Pesanan di akses masing-masing merchant. Daftar dan tindakan pesanan kasir mengikuti merchant yang ditetapkan. Owner/Admin dapat memilih Semua merchant atau satu merchant di Dashboard dan Pesanan.
 - Owner dan kasir dapat membuka Stok. Kasir juga dapat membukanya lewat Kelola Stok di halaman Pesanan. Status dan sisa stok produk, varian, serta status add-on diatur per merchant.
 - Transaksi lama tanpa identitas merchant dihitung sebagai `SEBLAK-UTAMA`.
 - Untuk database Supabase yang sudah ada, jalankan `supabase/migrations/20261018_merchant_accounts.sql` di SQL Editor setelah backup. Migrasi ini tidak dijalankan otomatis oleh aplikasi. Jika migrasi belum diterapkan, transaksi merchant baru tetap lokal/antrean dan tidak akan dikirim sebagai merchant utama.
@@ -55,3 +54,8 @@ Supabase:
 - Menu menampilkan produk aktif di POS dengan harga katalog dan ketersediaan stok masing-masing merchant. Kasir harus membuka sesi merchant sebelum pelanggan bisa mengirim pesanan.
 - Pelanggan membayar di kasir. Pesanan masuk ke daftar Pesanan merchant yang dipilih dengan status Pesanan Baru dan Belum dibayar.
 - Terapkan `supabase/migrations/20261208_merchant_self_order.sql` setelah migrasi stok per merchant. Supabase memeriksa harga dan ketersediaan serta menyimpan pesanan dan perubahan stok dalam satu transaksi.
+
+## Delivery pelanggan
+
+- Buka `self-order.html?merchant=KODE_MERCHANT&layanan=delivery` untuk melihat menu Delivery dan menyiapkan keranjang.
+- Checkout Delivery belum dibuka.

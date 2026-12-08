@@ -1669,7 +1669,7 @@ function allowedViewsForStaff(member) {
   const access = Array.isArray(member.menuAccess)
     ? filteredAccessViews(member.menuAccess)
     : roleDefaultViews(member.role);
-  return member.role === "kasir" ? [...new Set([...access, "orders", "stock"])] : access;
+  return member.role === "kasir" ? [...new Set([...access, "stock"])] : access;
 }
 
 function allowedViews(role = activeRole(), member = null) {

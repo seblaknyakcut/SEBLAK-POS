@@ -4,6 +4,7 @@ const supabaseUrl = "https://yqgnvdcceqnvnuzfhmpe.supabase.co";
 const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxZ252ZGNjZXFudm51emZobXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzNDA5NTksImV4cCI6MjEwNjkxNjk1OX0.B0EKdmDHU6Wql85n9pH6mPYCe8g8pwFU4P_lUP35UAo";
 const params = new URLSearchParams(location.search);
 const merchantCode = params.get("merchant")?.trim() || "";
+const isDelivery = params.get("layanan") === "delivery";
 const pendingKey = "seblak:self-order:pending:" + merchantCode;
 const currency = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 2 });
 const element = id => document.getElementById(id);
@@ -16,7 +17,7 @@ const cart = [];
 let products = [];
 let acceptingOrders = false;
 let selectedProduct;
-let pending = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
+let pending = isDelivery ? null : JSON.parse(sessionStorage.getItem(pendingKey) || "null");
 let submitting = false;
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char =>
@@ -53,17 +54,17 @@ async function loadMenu() {
       return;
     }
     element("merchant").textContent = menu.name;
-    document.title = menu.name + " | Self Order";
+    document.title = menu.name + (isDelivery ? " | Delivery" : " | Self Order");
     products = menu.products;
-    acceptingOrders = menu.accepting_orders;
+    acceptingOrders = !isDelivery && menu.accepting_orders;
     const dropdown = element("category");
     const current = dropdown.value;
     dropdown.replaceChildren(new Option("Semua kategori", ""), ...[...new Set(products.map(product => product.category))]
       .map(category => new Option(category, category)));
     if ([...dropdown.options].some(option => option.value === current)) dropdown.value = current;
     element("filters").hidden = !products.length;
-    status.textContent = acceptingOrders ? "" : "Self Order dibuka setelah kasir membuka sesi.";
-    element("reload").hidden = acceptingOrders;
+    status.textContent = isDelivery || acceptingOrders ? "" : "Self Order dibuka setelah kasir membuka sesi.";
+    element("reload").hidden = isDelivery || acceptingOrders;
     renderMenu();
     renderCart();
   } catch {
@@ -188,7 +189,7 @@ async function sendOrder() {
 
 orderForm.addEventListener("submit", event => {
   event.preventDefault();
-  if (!acceptingOrders || pending || !cart.length) return;
+  if (isDelivery || !acceptingOrders || pending || !cart.length) return;
   const data = new FormData(orderForm);
   pending = {
     p_merchant_code: merchantCode, p_request_id: crypto.randomUUID(),
@@ -219,6 +220,11 @@ element("close-dialog").addEventListener("click", () => itemDialog.close());
 itemForm.addEventListener("submit", registerItem);
 itemForm.addEventListener("change", () => itemForm.elements.qty.setCustomValidity(""));
 orderForm.elements.table.value = (params.get("meja") || "").slice(0, 30);
+
+if (isDelivery) {
+  element("menu-heading").textContent = "Menu Delivery";
+  element("delivery-notice").hidden = false;
+}
 
 const checkoutObserver = new IntersectionObserver(([entry]) => {
   document.body.classList.toggle("checkout-in-view", entry.isIntersecting);
