@@ -34,8 +34,8 @@ Supabase:
 ## User dan merchant
 
 - Tab Settings > User berisi akun Admin dan daftar Merchant. Merchant baru dibuat bersama akun kasir (username dan PIN).
-- Owner/Admin bisa mengaktifkan atau menonaktifkan menu Pesanan di akses masing-masing merchant. Daftar dan tindakan pesanan kasir mengikuti merchant yang ditetapkan. Owner/Admin dapat memilih Semua merchant atau satu merchant di Dashboard dan Pesanan.
-- Owner dan kasir dapat membuka Stok. Kasir juga dapat membukanya lewat Kelola Stok di halaman Pesanan. Status dan sisa stok produk, varian, serta status add-on diatur per merchant.
+- Owner/Admin bisa mengaktifkan atau menonaktifkan menu Pesanan dan Stok di akses masing-masing merchant. Daftar dan tindakan pesanan kasir mengikuti merchant yang ditetapkan. Owner/Admin dapat memilih Semua merchant atau satu merchant di Dashboard dan Pesanan.
+- Kasir dengan akses Stok dapat membukanya dari menu atau lewat Kelola Stok jika akses Pesanan juga aktif. Status dan sisa stok produk, varian, serta status add-on diatur per merchant.
 - Transaksi lama tanpa identitas merchant dihitung sebagai `SEBLAK-UTAMA`.
 - Untuk database Supabase yang sudah ada, jalankan `supabase/migrations/20261018_merchant_accounts.sql` di SQL Editor setelah backup. Migrasi ini tidak dijalankan otomatis oleh aplikasi. Jika migrasi belum diterapkan, transaksi merchant baru tetap lokal/antrean dan tidak akan dikirim sebagai merchant utama.
 - Login username/PIN masih disimpan di sisi klien melalui `store_settings.self_order_settings`. Ini **belum** isolasi keamanan multi-tenant. Sebelum digunakan oleh merchant yang tidak saling dipercaya, pindahkan autentikasi ke server/Supabase Auth dan terapkan RLS per merchant pada tabel serta view yang relevan.

@@ -90,7 +90,7 @@ const ROLE_DEFINITIONS = {
   },
   kasir: {
     label: "Kasir",
-    views: ["pos", "orders"]
+    views: ["pos", "orders", "stock"]
   }
 };
 
@@ -1666,10 +1666,9 @@ function roleDefaultViews(role = activeRole()) {
 
 function allowedViewsForStaff(member) {
   if (!member || member.role === "owner") return roleDefaultViews(member?.role || activeRole());
-  const access = Array.isArray(member.menuAccess)
+  return Array.isArray(member.menuAccess)
     ? filteredAccessViews(member.menuAccess)
     : roleDefaultViews(member.role);
-  return member.role === "kasir" ? [...new Set([...access, "stock"])] : access;
 }
 
 function allowedViews(role = activeRole(), member = null) {
