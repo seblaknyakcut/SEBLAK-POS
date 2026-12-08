@@ -8,7 +8,7 @@ function renderDashboard() {
   requestDashboardFinancialSummary(financialRange);
   if (typeof requestReportOrderSummary === "function") requestReportOrderSummary(financialRange);
   const periodOrders = state.orders.filter(order => orderMatchesMerchant(order, merchantCode) && isDashboardOrderInRange(order, range));
-  const completed = periodOrders.filter(order => order.status === "Selesai" || order.paymentStatus === "Lunas");
+  loadSupabaseProductSalesRecords(false, financialRange);
   const orderSummary = typeof reportOrderSummary === "function"
     ? reportOrderSummary(financialRange, merchantCode)
     : { loaded: false, byType: {}, totalDone: 0 };
@@ -19,21 +19,8 @@ function renderDashboard() {
   const transactionCount = Math.max(paidTransactionCount, periodOrders.length);
   const availableProducts = state.products.filter(product => product.active && !product.soldOut).length;
   const categories = productCategories();
-  const topItems = completed
-    .flatMap(order => order.items || order.cart || [])
-    .reduce((list, item) => {
-      const name = item.name || "Produk";
-      const found = list.find(row => row.name === name);
-      if (found) {
-        found.qty += Number(item.qty || 0);
-        found.total += cartItemTotal(item);
-      } else {
-        list.push({ name, qty: Number(item.qty || 0), total: cartItemTotal(item) });
-      }
-      return list;
-    }, [])
-    .sort((a, b) => b.qty - a.qty || b.total - a.total)
-    .slice(0, 3);
+  const productSalesPending = productSalesSummaryPendingForRange(financialRange);
+  const topItems = productSalesReportRows(financialRange, merchantCode, reportSourceRecords(financialRange, merchantCode)).rows.slice(0, 3);
   const quickStats = [
     ["Omzet", money(sales)],
     ["Laba Bersih", money(profit)],
@@ -73,24 +60,27 @@ function renderDashboard() {
       <div class="card dashboard-trend-card">
         <div class="section-title">
           <div><h3>Produk Terlaris</h3><p>Diambil dari transaksi selesai pada periode ini.</p></div>
-          <button class="btn ghost" onclick="openTodayProductSalesReport()">Lihat Semua</button>
+          ${canAccessView("reports") ? '<button class="btn ghost" onclick="openDashboardProductSalesReport()">Lihat Semua</button>' : ""}
         </div>
         <div class="dashboard-top-products">
           ${topItems.map(item => `
             <div class="dashboard-top-product-row">
-              <strong>${escapeHtml(item.name)}</strong>
+              <strong>${escapeHtml(item.displayName || item.name)}</strong>
               <span>${Number(item.qty || 0).toLocaleString("id-ID")}</span>
             </div>
-          `).join("") || `<div class="dashboard-empty-state"><span></span><p>Belum ada produk terjual pada periode ini.</p></div>`}
+          `).join("") || `<div class="dashboard-empty-state"><span></span><p>${productSalesPending ? "Memuat penjualan produk…" : "Belum ada rincian penjualan produk pada periode ini."}</p></div>`}
         </div>
       </div>
     </div>
   `;
 }
 
-function openTodayProductSalesReport() {
+function openDashboardProductSalesReport() {
+  if (!canAccessView("reports")) return;
+  const period = dashboardPeriod();
   sessionStorage.setItem("report_section", "productSales");
-  sessionStorage.setItem("report_period", "day");
+  sessionStorage.setItem("report_period", period === "today" ? "day" : period);
+  sessionStorage.setItem("report_merchant", dashboardMerchantCode());
   sessionStorage.removeItem("product_report_query");
   go("reports");
 }

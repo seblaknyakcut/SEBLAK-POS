@@ -8,25 +8,43 @@
   margin-bottom: 10px;
   padding: 14px 16px;
   border-radius: 18px;
-  background:
-    radial-gradient(circle at 86% 20%, rgba(255, 255, 255, .13), transparent 28%),
-    linear-gradient(135deg, #129a72 0%, #08745a 58%, #086247 100%);
   box-shadow: 0 12px 28px rgba(0, 108, 73, .16);
 }
 
-.view-dashboard .dashboard-hero::before {
+.view-dashboard .dashboard-hero,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title {
+  background:
+    radial-gradient(circle at 86% 20%, rgba(255, 255, 255, .13), transparent 28%),
+    linear-gradient(135deg, #129a72 0%, #08745a 58%, #086247 100%);
+}
+
+.view-dashboard .dashboard-hero::before,
+.view-dashboard .dashboard-hero::after,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::before,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.view-dashboard .dashboard-hero::before,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::before {
   width: 220px;
   height: 220px;
   top: -92px;
   right: 16%;
+  background: rgb(255 255 255 / 6%);
 }
 
-.view-dashboard .dashboard-hero::after {
+.view-dashboard .dashboard-hero::after,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::after {
   width: 180px;
   height: 180px;
   left: auto;
   right: -70px;
   bottom: -98px;
+  background: rgb(255 255 255 / 3%);
 }
 
 .view-dashboard .dashboard-hero p {
@@ -4535,11 +4553,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 9px 7px 10px;
-  border: 1px solid rgba(154, 219, 195, .44);
   border-radius: 11px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(80, 190, 150, .16), transparent 34%),
-    rgba(255, 255, 255, .72);
 }
 
 .dashboard-top-product-row strong {
@@ -6794,4 +6808,114 @@
   .product-list,
   .pos-layout.display-grid .product-list,
   .pos-layout.display-compact .product-list { padding-top: 8px !important; }
+}
+
+.orders-card .btn.orders-process-btn,
+.orders-card .btn.orders-finish-btn {
+  background: #18744e;
+  border-color: #18744e;
+  color: #fff;
+}
+
+.orders-card .btn.orders-process-btn:hover,
+.orders-card .btn.orders-process-btn:focus-visible,
+.orders-card .btn.orders-finish-btn:hover,
+.orders-card .btn.orders-finish-btn:focus-visible {
+  background: #125a3c;
+  border-color: #125a3c;
+  color: #fff;
+}
+
+.orders-customer-heading { flex-wrap: wrap; gap: 6px; }
+.orders-customer-heading > strong { overflow-wrap: anywhere; }
+
+.orders-card .orders-service-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 4px 8px; border-radius: 6px; background: #e5f1ff; color: #16519b; font-size: 11px; font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; }
+
+.view-orders .orders-stock-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--pos-accent, #881f3a);
+  border-radius: 12px;
+  background: #fff4f6;
+  color: var(--pos-accent-dark, #68162b);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view-orders .orders-stock-button:hover {
+  background: #fbe6ec;
+}
+
+.view-orders .orders-stock-button:focus-visible {
+  outline: 2px solid var(--pos-accent, #881f3a);
+  outline-offset: 2px;
+}
+
+.orders-stock-icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--pos-accent, #881f3a);
+  color: #fff;
+}
+
+.orders-stock-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.orders-stock-icon svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) {
+  padding: 0;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card)::before {
+  content: none;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title {
+  margin: 0;
+  padding: 11px 13px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::before,
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title::after {
+  z-index: -1;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > .section-title :is(h3, p) {
+  color: #fff;
+}
+
+.view-dashboard :is(.dashboard-status-card, .dashboard-trend-card) > :is(.dashboard-status-list, .dashboard-top-products) {
+  padding: 10px 12px 12px;
+}
+
+.view-dashboard :is(.dashboard-status-list > .status-row, .dashboard-top-product-row) {
+  border: 1px solid rgba(154, 219, 195, .44);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(80, 190, 150, .16), transparent 34%),
+    rgba(255, 255, 255, .72);
+}
+
+.view-dashboard .dashboard-status-list .status-row > strong {
+  color: var(--muted);
 }

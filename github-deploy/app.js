@@ -70,6 +70,7 @@ const navItems = [
   ["pos", "&#9633;", "Penjualan"],
   ["orders", "&#9776;", "Pesanan"],
   ["products", "&#9634;", "Produk"],
+  ["stock", "", "Stok"],
   ["reports", "&#9637;", "Laporan"],
   ["settings", "", "Settings"]
 ];
@@ -77,7 +78,7 @@ const navItems = [
 const ROLE_DEFINITIONS = {
   owner: {
     label: "Owner",
-    views: ["dashboard", "pos", "orders", "products", "reports", "settings"]
+    views: ["dashboard", "pos", "orders", "products", "stock", "reports", "settings"]
   },
   admin: {
     label: "Admin",
@@ -218,6 +219,7 @@ let supabaseReportsLoading = false;
 let supabaseReportsLoadedAt = 0;
 let supabaseReportLoadKey = "";
 let supabaseReportDetailCache = new Map();
+const reportOrderDetailLoadingKeys = new Set();
 let supabaseProductSalesRecords = [];
 let supabaseProductSalesLoading = false;
 let supabaseProductSalesLoadedAt = 0;
@@ -1498,64 +1500,43 @@ function setDashboardMerchant(code) {
 function renderMerchantScopeFilter(view, selectedCode) {
   const dashboard = view === "dashboard";
   const orders = view === "orders";
-  const className = dashboard ? "dashboard" : orders ? "orders" : "report";
+  const stock = view === "stock";
+  const className = dashboard || orders || stock ? view : "report";
   const selectedName = selectedCode === "all" ? "Semua merchant" : (merchantByCode(selectedCode)?.name || "Merchant");
-  const options = [{ code: "all", name: "Semua merchant" }, ...state.merchants.filter(merchant => merchant.active && !merchant.deleted)];
-  const selectAction = dashboard ? "setDashboardMerchant" : orders ? "setOrdersMerchant" : "setReportMerchant";
+  const options = state.merchants.filter(merchant => merchant.active && !merchant.deleted);
+  if (!stock) options.unshift({ code: "all", name: "Semua merchant" });
+  const selectAction = dashboard ? "setDashboardMerchant" : orders ? "setOrdersMerchant" : stock ? "setStockMerchant" : "setReportMerchant";
+  const themed = dashboard || orders || stock;
+  const picker = themed ? `
+    <details class="themed-merchant-picker" ontoggle="flushMerchantPickerRender(this)"
+      onkeydown="if (event.key === 'Escape' && this.open) { event.preventDefault(); this.open = false; this.querySelector('summary').focus(); }">
+      <summary class="merchant-scope-select" id="${className}MerchantSelect" aria-label="Pilih merchant: ${escapeHtml(selectedName)}">
+        <span>${escapeHtml(selectedName)}</span>
+      </summary>
+      <div class="themed-merchant-options">
+        ${options.map(option => `<button type="button" data-merchant-code="${escapeHtml(option.code)}"
+          aria-pressed="${option.code === selectedCode}" onclick="${selectAction}(this.dataset.merchantCode)">${escapeHtml(option.name)}</button>`).join("")}
+      </div>
+    </details>` : `
+    <span class="merchant-scope-control">
+      <select class="merchant-scope-select" id="${className}MerchantSelect"
+        aria-label="Pilih merchant: ${escapeHtml(selectedName)}" onchange="${selectAction}(this.value)">
+        ${options.map(option => `<option value="${escapeHtml(option.code)}" ${selectedCode === option.code ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}
+      </select>
+    </span>`;
   return `
     <div class="${className}-merchant-filter merchant-scope-filter">
       <span class="merchant-scope-icon" aria-hidden="true">${navIcon("store")}</span>
-      <span class="merchant-scope-label">Merchant</span>
-      <details class="merchant-scope-select" onkeydown="handleMerchantScopeKeydown(event)" onfocusout="handleMerchantScopeBlur(event)">
-        <summary id="${className}MerchantSelect" aria-label="Pilih merchant: ${escapeHtml(selectedName)}">
-          <span class="merchant-scope-select-face" aria-hidden="true">
-            <span class="merchant-scope-indicator"></span>
-            <strong>${escapeHtml(selectedName)}</strong>
-            <span class="merchant-scope-caret"></span>
-          </span>
-        </summary>
-        <div class="merchant-scope-menu" role="listbox" aria-label="Pilihan merchant">
-          ${options.map(option => `
-            <button class="merchant-scope-option ${selectedCode === option.code ? "is-selected" : ""}" type="button"
-              role="option" data-merchant-code="${escapeHtml(option.code)}" aria-label="${escapeHtml(option.name)}" aria-selected="${selectedCode === option.code}"
-              onclick="${selectAction}(this.dataset.merchantCode)">
-              <span class="merchant-scope-option-icon" aria-hidden="true">${navIcon(option.code === "all" ? "dashboard" : "store")}</span>
-              <span class="merchant-scope-option-name">${escapeHtml(option.name)}</span>
-              <span class="merchant-scope-option-check" aria-hidden="true"></span>
-            </button>
-          `).join("")}
-        </div>
-      </details>
+      ${themed ? '<span class="merchant-scope-label">Merchant</span>' : `<label class="merchant-scope-label" for="${className}MerchantSelect">Merchant</label>`}
+      ${picker}
     </div>
   `;
 }
 
-function handleMerchantScopeKeydown(event) {
-  const dropdown = event.currentTarget;
-  if (event.key === "Escape") {
-    if (dropdown.open) {
-      event.preventDefault();
-      dropdown.open = false;
-      dropdown.querySelector("summary")?.focus();
-    }
-    return;
-  }
-  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-  const options = [...dropdown.querySelectorAll(".merchant-scope-option")];
-  if (!options.length) return;
-  event.preventDefault();
-  dropdown.open = true;
-  const current = options.indexOf(document.activeElement);
-  const selected = options.findIndex(option => option.classList.contains("is-selected"));
-  const index = current < 0 ? selected : current;
-  const next = event.key === "Home" ? 0
-    : event.key === "End" ? options.length - 1
-    : (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-  options[next].focus();
-}
-
-function handleMerchantScopeBlur(event) {
-  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+function flushMerchantPickerRender(picker) {
+  if (!picker.isConnected || picker.open || !deferredRealtimeRender || isBlockingInteractionActive()) return;
+  deferredRealtimeRender = false;
+  render();
 }
 
 function normalizeStaffState() {
@@ -1684,11 +1665,11 @@ function roleDefaultViews(role = activeRole()) {
 }
 
 function allowedViewsForStaff(member) {
-  if (!member) return roleDefaultViews(activeRole());
-  if (Array.isArray(member.menuAccess)) {
-    return filteredAccessViews(member.menuAccess);
-  }
-  return roleDefaultViews(member.role);
+  if (!member || member.role === "owner") return roleDefaultViews(member?.role || activeRole());
+  const access = Array.isArray(member.menuAccess)
+    ? filteredAccessViews(member.menuAccess)
+    : roleDefaultViews(member.role);
+  return member.role === "kasir" ? [...new Set([...access, "orders", "stock"])] : access;
 }
 
 function allowedViews(role = activeRole(), member = null) {
@@ -1712,7 +1693,7 @@ function canAccessView(id, role = activeRole()) {
 }
 
 function appAvailableViews() {
-  const views = ["dashboard", "pos", "orders", "products", "reports", "cash", "audit", "settings"];
+  const views = ["dashboard", "pos", "orders", "products", "stock", "reports", "cash", "audit", "settings"];
   if (IS_SELF_ORDER_APP) return ["selforder"];
   if (IS_POS_APP) return views.filter(id => id !== "selforder");
   return views;
@@ -2088,6 +2069,7 @@ function setupSupabaseRealtime() {
         ["orders", ["orders", "order_items", "order_item_addons", "payments"]],
         ["products", ["products", "product_addons", "addons", "categories"]],
         ["reservations", ["limited_stock_reservations"]],
+        ["merchant-stock", ["merchant_stock"]],
         ["settings", ["store_settings"]]
       ];
   supabaseRealtimeChannels = channelConfigs.map(([reason, tables]) => {
@@ -2240,6 +2222,11 @@ async function refreshRealtimeData(reasons) {
     await reloadStateFromLocalPersistence();
     return;
   }
+  if (reasons.has("merchant-stock") && (view === "pos" || view === "stock")) {
+    const code = view === "stock" ? stockMerchantCode() : merchantStockPosCode();
+    if (merchantStockLoads.has(code)) await merchantStockLoads.get(code);
+    await loadMerchantStock(code, { force: true, redraw: true });
+  }
   const shouldLoadProducts = reasons.has("products") || reasons.has("master");
   const shouldLoadReservations = reasons.has("reservations");
   const shouldLoadOrders = reasons.has("orders");
@@ -2258,7 +2245,10 @@ async function pollRealtimeFallback() {
   if (IS_SELF_ORDER_APP) return;
   if (!supabaseReadable() || !localDbReady || navigator.onLine === false) return;
   const now = Date.now();
-  const masterViews = new Set(["dashboard", "pos", "orders", "products", "settings"]);
+  if (view === "pos" || view === "stock") {
+    await loadMerchantStock(view === "stock" ? stockMerchantCode() : merchantStockPosCode(), { redraw: true });
+  }
+  const masterViews = new Set(["dashboard", "pos", "orders", "products", "stock", "settings"]);
   const orderRealtimeHealthy = supabaseRealtimeReasonHealthy("orders", now);
   const orderFallbackMs = orderRealtimeHealthy
     ? EGRESS_SAVER_ORDER_HEALTHY_FALLBACK_MS
@@ -3041,6 +3031,7 @@ function isBlockingInteractionActive() {
   const drawer = document.getElementById("drawer");
   return Boolean(
     isUserEditingInteractiveElement()
+    || document.querySelector(".themed-merchant-picker[open]")
     || drawer?.classList?.contains("open")
     || activeModalState
     || appConfirmHandlers.confirm
@@ -3644,7 +3635,7 @@ function syncRetryDelayMs(attempts) {
   return retrySteps[Math.min(Math.max(0, attempts - 1), retrySteps.length - 1)];
 }
 
-function markOrderSyncPending(order, error) {
+function markOrderSyncPending(order, error, options = {}) {
   if (!order) return;
   const queueId = orderSyncQueueId(order);
   if (!queueId) return;
@@ -3657,6 +3648,7 @@ function markOrderSyncPending(order, error) {
     type: "order",
     orderId: queueId,
     orderNumber: order.number || "",
+    statusOnly: options.statusOnly === true && (!existing || existing.statusOnly === true),
     attempts,
     lastError: error?.message || "Koneksi Supabase belum tersedia",
     lastAttemptAt: new Date(now).toISOString(),
@@ -4620,7 +4612,7 @@ async function processSyncQueue(reason = "manual") {
             state.syncQueue = state.syncQueue.filter(candidate => candidate.id !== item.id);
             saveState();
           } else {
-            await syncOrderToSupabase(order, { fromQueue: true, silent: true });
+            await syncOrderToSupabase(order, { fromQueue: true, silent: true, statusOnly: item.statusOnly });
           }
         } else {
           try {
@@ -4808,8 +4800,12 @@ async function retryMasterSyncQueue() {
 
 async function syncOrderToSupabase(order, options = {}) {
   if (!order) return false;
+  const queued = options.statusOnly && order.supabaseId
+    ? (state.syncQueue || []).find(item => item.type === "order" && item.orderId === orderSyncQueueId(order))
+    : null;
+  const statusOnly = Boolean(options.statusOnly && order.supabaseId && (!queued || queued.statusOnly));
   if (!canAttemptSupabaseSync()) {
-    markOrderSyncPending(order, new Error(navigator.onLine === false ? "Browser offline" : "Supabase belum termuat"));
+    markOrderSyncPending(order, new Error(navigator.onLine === false ? "Browser offline" : "Supabase belum termuat"), { statusOnly });
     saveState();
     if (!options.silent && view !== "selforder") toast(offlineOrderSyncMessage(), 4800);
     return false;
@@ -4824,6 +4820,29 @@ async function syncOrderToSupabase(order, options = {}) {
     }
     if (orderMerchantCode !== DEFAULT_MERCHANT_CODE && (!merchant.remoteId || !supabaseSupportsMerchantId)) {
       throw new Error("Kolom merchant_id belum tersedia untuk sinkronisasi merchant ini.");
+    }
+    if (statusOnly) {
+      const status = order.status;
+      const allowedPrevious = status === "Selesai" ? ["Pesanan Baru", "Sedang Disiapkan"] : ["Pesanan Baru"];
+      let update = supabaseClient.from("orders").update({
+        status,
+        prepared_at: order.preparedAt,
+        ready_at: order.readyAt,
+        completed_at: order.completedAt,
+        prepared_items: order.preparedItems || {}
+      }).eq("id", order.supabaseId).in("status", allowedPrevious);
+      if (merchant.remoteId && supabaseSupportsMerchantId && order.merchantId) update = update.eq("merchant_id", merchant.remoteId);
+      const { data, error } = await update.select("status").maybeSingle();
+      if (error) throw error;
+      if (order.status !== status) return true;
+      markOrderSynced(order);
+      invalidateReportCaches();
+      saveState();
+      if (!data) {
+        clearKitchenOptimisticOrderMutation(order);
+        await requestLiveOrderRefresh({ reason: "order-status-conflict", force: true, silent: true });
+      }
+      return true;
     }
     if ((order.items || []).some(item => item.offlineStockPending === true)) {
       await syncOfflineOrderStock(order);
@@ -4890,6 +4909,8 @@ async function syncOrderToSupabase(order, options = {}) {
         variant_data: {
           ...(item.variantData || {}),
           category: itemCategory,
+          merchantStockCode: item.merchantStockCode || "",
+          clientProductId: item.productId || "",
           stockTracked: item.stockTracked === true,
           stockVariantKey: item.stockVariantKey || cartItemVariantKey(item),
           clientLineId: item.lineId || "",
@@ -4966,7 +4987,7 @@ async function syncOrderToSupabase(order, options = {}) {
     return true;
   } catch (error) {
     console.error("Supabase order sync failed", error);
-    markOrderSyncPending(order, error);
+    markOrderSyncPending(order, error, { statusOnly });
     saveState();
     if (!options.silent && view !== "selforder") {
       const merchantSetupMissing = merchantCodeForOrder(order) !== DEFAULT_MERCHANT_CODE
@@ -6135,7 +6156,7 @@ function normalizeSupabaseLiveOrder(orderRow, itemRows = [], addonsByItemId = ne
     });
     return {
       lineId: variantData.clientLineId || `${orderRow.id}-${item.id || index}`,
-      productId: matchedProduct?.id || item.sku || item.product_name || "",
+      productId: variantData.clientProductId || matchedProduct?.id || item.sku || item.product_name || "",
       name: item.product_name || matchedProduct?.name || "Item",
       sku: item.sku || matchedProduct?.sku || "",
       category: variantData.category || matchedProduct?.category || "",
@@ -6147,6 +6168,7 @@ function normalizeSupabaseLiveOrder(orderRow, itemRows = [], addonsByItemId = ne
       variant: item.variant_label || "",
       variantLabel: item.variant_label || "",
       variantData,
+      merchantStockCode: variantData.merchantStockCode || "",
       stockTracked: variantData.stockTracked === true,
       stockVariantKey: variantData.stockVariantKey || "",
       note: item.note || "",
@@ -6516,11 +6538,16 @@ async function loadSupabaseOrderDetailForReport(record) {
   if (!number || number === "-") return record;
 
   try {
-    const { data: orderRow, error: orderError } = await supabaseClient
-      .from("orders")
-      .select(LIVE_ORDER_COLUMNS)
-      .eq("order_number", number)
-      .maybeSingle();
+    const merchantCode = merchantCodeForOrder(record);
+    const merchantId = record.merchantId || record.merchant_id || merchantByCode(merchantCode)?.remoteId;
+    if (merchantCode !== DEFAULT_MERCHANT_CODE && (!merchantId || !supabaseSupportsMerchantId)) return record;
+    let query = supabaseClient.from("orders")
+      .select(supabaseSupportsMerchantId ? LIVE_ORDER_COLUMNS : LIVE_ORDER_COLUMNS.replace("merchant_id,", ""))
+      .eq("order_number", number);
+    if (supabaseSupportsMerchantId) {
+      query = merchantId ? query.eq("merchant_id", merchantId) : query.is("merchant_id", null);
+    }
+    const { data: orderRow, error: orderError } = await query.maybeSingle();
     if (orderError) throw orderError;
     if (!orderRow?.id) {
       supabaseReportDetailCache.set(key, record);
@@ -6586,6 +6613,7 @@ async function loadSupabaseOrderDetailForReport(record) {
       type: orderRow.type || record.type,
       customer: orderRow.customer_name || record.customer,
       serviceInfo: orderRow.service_info || record.serviceInfo,
+      note: orderRow.note || record.note || "",
       paymentMethod: payment.method || record.paymentMethod,
       paymentStatus: orderRow.payment_status || record.paymentStatus,
       subtotal: Number(orderRow.subtotal ?? record.subtotal ?? 0),
@@ -7090,10 +7118,14 @@ function normalizeSupabaseProductSalesRow(row) {
   };
 }
 
+function productSalesLoadKey(range) {
+  return `${todayKey(range.start)}:${todayKey(range.end)}`;
+}
+
 async function loadSupabaseProductSalesRecords(force = false, range = reportRange()) {
   if (!supabaseReadable() || supabaseProductSalesLoading || !range) return;
   if (supabaseProductSalesUnavailable) return;
-  const loadKey = reportLoadKey(range);
+  const loadKey = productSalesLoadKey(range);
   const freshEnough = Date.now() - supabaseProductSalesLoadedAt < 60000;
   if (!force && supabaseProductSalesLoadKey === loadKey && freshEnough) return;
   supabaseProductSalesLoading = true;
@@ -7124,7 +7156,6 @@ async function loadSupabaseProductSalesRecords(force = false, range = reportRang
     supabaseProductSalesLoadedAt = Date.now();
     supabaseProductSalesLoadKey = loadKey;
     supabaseProductSalesLastLoadOk = true;
-    if ((sessionStorage.getItem("report_section") || "profit") === "productSales") reportRenderAfterDataLoad();
   } catch (error) {
     supabaseProductSalesLastLoadOk = false;
     const missingReportView = isSupabaseReportViewIssue(error, "report_product_sales_daily");
@@ -7138,7 +7169,8 @@ async function loadSupabaseProductSalesRecords(force = false, range = reportRang
     supabaseProductSalesLoadKey = loadKey;
   } finally {
     supabaseProductSalesLoading = false;
-    if ((sessionStorage.getItem("report_section") || "profit") === "productSales") reportRenderAfterDataLoad();
+    if (view === "dashboard") renderWhenInteractionIdle();
+    else if ((sessionStorage.getItem("report_section") || "profit") === "productSales") reportRenderAfterDataLoad();
   }
 }
 
@@ -7599,7 +7631,7 @@ function replacePosSection(selector, html) {
 function updatePosProductBadges() {
   document.querySelectorAll("[data-pos-product-card]").forEach(card => {
     const productId = card.getAttribute("data-product-id");
-    const product = state.products.find(item => item.id === productId);
+    const product = posStockProduct(productId);
     const qty = cartProductQty(productId);
     const stockBadge = product && !productAvailabilityVariants(product).length ? limitedStockBadgeHtml(product) : "";
     const existingStockBadge = card.querySelector("[data-limited-stock-badge]");
@@ -7736,6 +7768,7 @@ function render() {
     return;
   }
   view = normalizeView(view);
+  if (view === "pos") loadMerchantStock(merchantStockPosCode(), { redraw: true });
   const scrollSnapshot = captureViewScrollState(view);
   if (view === "reports") {
     requestActiveReportData();
@@ -7917,6 +7950,7 @@ function pageTitle() {
     pos: "Penjualan",
     orders: "Pesanan",
     products: "Produk",
+    stock: "Stok",
     reports: "Laporan",
     cash: "Buka dan Tutup Kas",
     audit: "Audit Log",
@@ -7940,6 +7974,18 @@ function topActions() {
   }
   if (view === "products") return "";
   if (view === "selforder") return "";
+  if (view === "orders" && canAccessView("stock")) {
+    return `<button class="orders-stock-button" type="button" onclick="go('stock')">
+      <span class="orders-stock-icon" aria-hidden="true">${navIcon("products")}</span>
+      <span>Kelola Stok</span>
+    </button>`;
+  }
+  if (view === "stock") {
+    const busy = merchantStockLoads.has(stockMerchantCode());
+    return `<button class="stock-update-btn" type="button" onclick="loadMerchantStock(stockMerchantCode(), { force: true, redraw: true })" ${busy ? "disabled" : ""}>
+      ${navIcon("sync")}<span>${busy ? "Memuat" : "Update"}</span>
+    </button>`;
+  }
   if (view === "cash") return `<button class="btn accent" onclick="toggleCashSession()">${state.cashSession.open ? "Tutup Kas" : "Buka Kas"}</button>`;
   if (["dashboard", "reports"].includes(view)) {
     return `<button class="top-sync-btn ${dataRefreshLoading ? "loading" : ""}" onclick="refreshVisibleData()" title="Refresh data" aria-label="Refresh data">${navIcon("sync")}</button>`;
@@ -7956,6 +8002,7 @@ function route() {
     pos: renderPos,
     orders: renderOrders,
     products: renderProducts,
+    stock: renderStockV2,
     reports: renderReports,
     cash: renderCash,
     audit: renderAudit,
@@ -8818,7 +8865,7 @@ function printReceiptOrder(order) {
   }
   const printWindow = window.open("", "_blank", "width=420,height=720");
   if (!printWindow) return toast("Popup print diblokir browser.");
-  printWindow.document.write(printableReceiptHtml(order));
+  printWindow.document.writeprintableReceiptHtml(order);
   printWindow.document.close();
   printWindow.focus();
   printWindow.print();
@@ -9018,6 +9065,7 @@ function limitedStockServiceMessage(reason = "") {
 }
 
 function limitedStockFailureMessage(product, variantKey = "", result = {}) {
+  if (result.reason === "merchant_stock") return result.message;
   const reason = typeof result === "string" ? result : result?.reason || "";
   if (["offline", "service_unavailable", "unavailable", "pending"].includes(reason)) {
     return limitedStockServiceMessage(reason);
@@ -9048,6 +9096,7 @@ function limitedStockReservationToken(source = limitedStockSource()) {
 }
 
 function rotateLimitedStockReservationToken(source = limitedStockSource()) {
+  if (source === "POS") sessionStorage.removeItem("merchant_stock_checkout_" + activePosMerchantCode());
   const key = source === "Self Order" ? "self_order_limited_stock_token" : "pos_limited_stock_token";
   sessionStorage.removeItem(key);
   limitedStockReservationTotals = new Map();
@@ -9071,6 +9120,7 @@ function isProductVariantUnavailableForSale(product, variantKey = "") {
 }
 
 function limitedStockReservationEntry(product, variantKey = "") {
+  if (!IS_SELF_ORDER_APP && merchantStockSnapshot(merchantStockPosCode())) return { total: 0, own: 0 };
   return limitedStockReservationTotals.get(limitedStockReservationKey(product?.id, variantKey)) || { total: 0, own: 0, expiresAt: "", nextExpiresAt: "" };
 }
 
@@ -9093,6 +9143,7 @@ function updateLimitedStockReservationEntry(product, variantKey, available, own,
 }
 
 async function refreshLimitedStockReservations(options = {}) {
+  if (!IS_SELF_ORDER_APP && merchantStockSnapshot(merchantStockPosCode())) return false;
   if (limitedStockReservationsLoading || !canAttemptSupabaseSync()) return false;
   limitedStockReservationsLoading = true;
   try {
@@ -9127,6 +9178,10 @@ async function refreshLimitedStockReservations(options = {}) {
 
 async function reserveLimitedStockQty(product, variantKey = "", desiredQty = 0, source = limitedStockSource()) {
   const physical = productPhysicalStockLimit(product, variantKey);
+  if (source === "POS" && merchantStockSnapshot(merchantStockPosCode())) {
+    const available = isProductVariantSoldOut(product, variantKey) ? 0 : physical;
+    return { accepted: desiredQty <= available, available, reserved: 0, reason: "stock_changed" };
+  }
   if (!Number.isFinite(physical)) return { accepted: true, available: Infinity, reserved: 0, reason: "not_limited" };
   if (source === "POS" && !canAttemptSupabaseSync()) {
     return { accepted: desiredQty <= physical, available: physical, reserved: desiredQty, reason: "offline" };
@@ -9214,6 +9269,10 @@ async function reconcileActiveLimitedStockCartReservations(reason = "") {
 }
 
 async function releaseLimitedStockReservations(source = limitedStockSource(), options = {}) {
+  if (source === "POS" && merchantStockSnapshot(merchantStockPosCode())) {
+    if (options.rotate !== false) rotateLimitedStockReservationToken(source);
+    return true;
+  }
   const token = limitedStockReservationToken(source);
   if (!canAttemptSupabaseSync()) return false;
   try {
@@ -9228,7 +9287,16 @@ async function releaseLimitedStockReservations(source = limitedStockSource(), op
   }
 }
 
-async function commitLimitedStockReservations(items, orderNumber, source = limitedStockSource()) {
+async function commitLimitedStockReservations(items, orderNumber, source = limitedStockSource(), code = merchantStockPosCode(), returned = []) {
+  if (source === "POS") {
+    if (canAttemptSupabaseSync() && !merchantStockSnapshot(code) && !merchantStockSchemaMissing) {
+      await loadMerchantStock(code);
+    }
+    if (merchantStockSnapshot(code)) return commitMerchantStock(items, orderNumber, source, code, returned);
+    if (Object.keys(state.merchantStock || {}).length || (canAttemptSupabaseSync() && !merchantStockSchemaMissing)) {
+      return { accepted: false, reason: "merchant_stock", message: "Stok merchant belum tersedia. Periksa koneksi lalu coba lagi." };
+    }
+  }
   if (!limitedStockItemTotals(items).size) return { accepted: true, reason: "no_limited_stock", token: "" };
   if (source === "POS" && !canAttemptSupabaseSync()) {
     const validation = validateLimitedStockItems(items);
@@ -9327,12 +9395,13 @@ function limitedStockCartQty(items, productId, variantKey = "", exceptLineId = "
 }
 
 function validateLimitedStockItems(items = []) {
+  if (!IS_SELF_ORDER_APP && merchantStockSnapshot(merchantStockPosCode())) return { ok: true };
   const totals = new Map();
   for (const item of items) {
-    const product = state.products.find(candidate => candidate.id === item.productId);
+    const product = posStockProduct(item.productId);
     if (!product) continue;
     const variantKey = cartItemVariantKey(item);
-    const limit = productSaleStockLimit(product, variantKey);
+    const limit = isProductVariantSoldOut(product, variantKey) ? 0 : productSaleStockLimit(product, variantKey);
     if (!Number.isFinite(limit)) continue;
     const unitKey = `${product.id}|||${variantKey}`;
     const qty = (totals.get(unitKey) || 0) + Number(item.qty || 0);
@@ -9348,6 +9417,7 @@ function validateLimitedStockItems(items = []) {
 function applyLimitedStockItems(items = [], direction = -1, reason = "Perubahan stok") {
   const touchedProductIds = new Set();
   for (const item of items) {
+    if (item.merchantStockCode) continue;
     const product = state.products.find(candidate => candidate.id === item.productId);
     if (!product) continue;
     const variantKey = item.stockVariantKey || cartItemVariantKey(item);
@@ -11591,7 +11661,7 @@ function findPosProductByQuickCode(value) {
 
 function posProductSnapshotSignature() {
   const categories = (state.categories || []).map(item => String(item || "")).join("\u001f");
-  const products = (state.products || []).map(product => [
+  const products = posStockProducts().map(product => [
     product?.id,
     product?.localId,
     product?.supabaseId,
@@ -11601,6 +11671,7 @@ function posProductSnapshotSignature() {
     product?.active,
     product?.channelPOS,
     product?.soldOut,
+    JSON.stringify(product?.soldOutVariants || {}),
     product?.trackStock,
     product?.stock,
     product?.price,
@@ -11619,7 +11690,7 @@ function posProductSnapshot() {
   if (posProductSnapshotCache.signature === signature && posProductSnapshotCache.snapshot) {
     return posProductSnapshotCache.snapshot;
   }
-  const products = stableProducts(state.products).filter(product => product.active && product.channelPOS !== false);
+  const products = stableProducts(posStockProducts()).filter(product => product.active && product.channelPOS !== false);
   const categoryNames = [...new Set([...(state.categories || []), ...products.map(item => item.category).filter(Boolean)])]
     .sort((a, b) => String(a || "").localeCompare(String(b || ""), "id", { sensitivity: "base" }));
   const categories = ["Semua", ...categoryNames];
@@ -12024,7 +12095,7 @@ function productCard(product) {
 
 async function addToCart(id) {
   if (sessionStorage.getItem("pos_last_result")) return toast("Klik Transaksi Baru untuk mulai pesanan berikutnya.");
-  const product = state.products.find(item => item.id === id);
+  const product = posStockProduct(id);
   if (!product || !product.active) return;
   if (product.soldOut) return toast("Produk sedang ditandai habis.");
   const hasVariants = productVariantGroups(product).length > 0;
@@ -12052,7 +12123,7 @@ async function addToCart(id) {
 }
 
 function openVariantPicker(id) {
-  const product = state.products.find(item => item.id === id);
+  const product = posStockProduct(id);
   const groups = productVariantGroups(product);
   if (!product || !groups.length) return;
   const pickerBody = product.variantMode === "2" ? renderTwoLevelVariantPicker(product) : renderSingleLevelVariantPicker(product, groups);
@@ -12147,7 +12218,7 @@ async function addVariantToCart(event, id) {
   event.preventDefault();
   event.stopPropagation();
   const form = event.currentTarget || event.target;
-  const product = state.products.find(item => item.id === id);
+  const product = posStockProduct(id);
   if (!product) return false;
   let selected;
   if (product.variantMode === "2") {
@@ -12254,11 +12325,11 @@ function cartItemOptions(item, addonProducts = []) {
   }
   const storedPanel = sessionStorage.getItem(`pos_item_panel_${key}`);
   const activePanel = storedPanel === "variants" ? "addons" : (storedPanel || "addons");
-  const product = state.products.find(entry => entry.id === item.productId);
+  const product = posStockProduct(item.productId);
   const discountType = item.discountType || "rp";
   const discountValue = Number(item.discountValue ?? item.discount ?? 0) || 0;
   const allowedAddonIds = product?.allowedAddonIds || [];
-  const availableAddons = addonProducts.filter(addon => allowedAddonIds.includes(addon.id) && addon.active !== false && !addon.soldOut);
+  const availableAddons = addonProducts.map(addon => merchantStockAddon(addon)).filter(addon => allowedAddonIds.includes(addon.id) && addon.active !== false && !addon.soldOut);
   return `
     <div class="cart-item-options">
       <div class="item-option-tabs">
@@ -12326,10 +12397,10 @@ function setCartItemDiscountType(itemKey, type) {
 function addAddonToCartItem(itemKey, addonId) {
   const cartLine = cart.find(item => cartItemKey(item) === itemKey);
   if (cartItemLockedForRegularUnpaidEdit(cartLine)) return toast("Item lama tidak bisa diubah.");
-  const product = state.products.find(item => item.id === cartLine?.productId);
+  const product = posStockProduct(cartLine?.productId);
   if (product?.allowedAddonIds?.length && !product.allowedAddonIds.includes(addonId)) return toast("Add-on tidak tersedia untuk produk ini.");
-  const addonProduct = state.addons.find(addon => addon.id === addonId && addon.active !== false && !addon.soldOut);
-  if (!addonProduct) return;
+  const addonProduct = merchantStockAddon(state.addons.find(addon => addon.id === addonId && addon.active !== false));
+  if (!addonProduct || addonProduct.soldOut) return;
   cart = cart.map(item => {
     if (cartItemKey(item) !== itemKey) return item;
     const addons = item.addons ? item.addons.map(addon => ({ ...addon })) : [];
@@ -12364,7 +12435,7 @@ async function setCartQty(id, qty) {
   if (cartItemLockedForRegularUnpaidEdit(cartLine) && qty < Number(cartLine?.qty || 0)) {
     return toast("Item lama tidak bisa dikurangi.");
   }
-  const product = state.products.find(item => item.id === cartLine?.productId);
+  const product = posStockProduct(cartLine?.productId);
   const variantKey = cartItemVariantKey(cartLine);
   const increasing = qty > Number(cartLine?.qty || 0);
   if (increasing && limitedStockPendingKeys.has(limitedStockReservationKey(product?.id, variantKey))) return;
@@ -12673,15 +12744,16 @@ async function saveOrderCorrection(event) {
   const diff = buildOrderCorrectionDiff(order, nextItems, reason, note);
   if (!diff.correctionRecords.length && !diff.additionalItems.length) return toast("Belum ada perubahan koreksi.");
   const limitedStockChanged = [...diff.restoredStockItems, ...diff.additionalItems].some(item => {
+    if (item.merchantStockCode) return false;
     const product = state.products.find(candidate => candidate.id === item.productId);
     return item.stockTracked === true || limitedStockRequiresOnline(product, item.stockVariantKey || cartItemVariantKey(item));
   });
   if (limitedStockChanged && !canAttemptSupabaseSync()) return toast("Koreksi produk stok terbatas memerlukan koneksi internet.");
   let stockCommit = { accepted: true, token: "" };
-  if (diff.additionalItems.length) {
+  if (diff.additionalItems.length || diff.restoredStockItems.some(item => item.merchantStockCode)) {
     const stockValidation = validateLimitedStockItems(diff.additionalItems);
     if (!stockValidation.ok) return toast(limitedStockMessage(stockValidation.product, stockValidation.variantKey, stockValidation.available));
-    stockCommit = await commitLimitedStockReservations(diff.additionalItems, order.number, "POS");
+    stockCommit = await commitLimitedStockReservations(diff.additionalItems, order.number, "POS", merchantCodeForOrder(order), diff.restoredStockItems);
     if (!stockCommit.accepted) return toast(limitedStockFailureMessage(stockCommit.product || stockValidation.product, stockCommit.variantKey || "", stockCommit));
   }
   const touchedProductIds = [];
@@ -12689,7 +12761,7 @@ async function saveOrderCorrection(event) {
     touchedProductIds.push(...applyLimitedStockItems(diff.restoredStockItems, 1, `Koreksi ${order.number}`));
     for (const item of diff.restoredStockItems) {
       for (const addon of item.addons || []) {
-        const addonProduct = state.products.find(product => product.id === addon.id);
+        const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
         if (addonProduct?.trackStock) {
           addonProduct.stock += addon.qty;
           touchedProductIds.push(addonProduct.id);
@@ -12702,7 +12774,7 @@ async function saveOrderCorrection(event) {
     touchedProductIds.push(...applyLimitedStockItems(diff.additionalItems, -1, `Tambahan koreksi ${order.number}`));
     for (const item of diff.additionalItems) {
       for (const addon of item.addons || []) {
-        const addonProduct = state.products.find(product => product.id === addon.id);
+        const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
         if (addonProduct?.trackStock) {
           addonProduct.stock = Math.max(0, addonProduct.stock - addon.qty);
           touchedProductIds.push(addonProduct.id);
@@ -12824,8 +12896,14 @@ function printUnpaidOrder(id) {
   printReceiptOrder(order);
 }
 
-function printOrderCardReceipt(id) {
-  const order = state.orders.find(item => item.id === id);
+function orderCardForPrint(id, reportKey) {
+  if (!reportKey) return state.orders.find(item => item.id === id);
+  if (view !== "orders" || !activeStaff() || !canAccessView("orders")) return null;
+  return reportOnlyCompletedOrders(ordersDateRange(), [], ordersMerchantCode()).find(order => order.reportKey === reportKey);
+}
+
+function printOrderCardReceipt(id, reportKey = "") {
+  const order = orderCardForPrint(id, reportKey);
   if (!order || !orderVisibleToActiveStaff(order)) return toast("Pesanan tidak ditemukan.");
   printReceiptOrder(order);
 }
@@ -12889,7 +12967,7 @@ async function submitOrder() {
     if (additionalItems.length) {
       const stockValidation = validateLimitedStockItems(additionalItems);
       if (!stockValidation.ok) return toast(limitedStockMessage(stockValidation.product, stockValidation.variantKey, stockValidation.available));
-      stockCommit = await commitLimitedStockReservations(additionalItems, existingOrder.number, "POS");
+      stockCommit = await commitLimitedStockReservations(additionalItems, existingOrder.number, "POS", merchantCodeForOrder(existingOrder));
       if (!stockCommit.accepted) {
         return toast(limitedStockFailureMessage(stockCommit.product || stockValidation.product, stockCommit.variantKey || "", stockCommit));
       }
@@ -12922,7 +13000,7 @@ async function submitOrder() {
     const touchedProductIds = applyLimitedStockItems(additionalItems, -1, `Tambahan bayar ${existingOrder.number}`);
     for (const item of additionalItems) {
       for (const addon of item.addons || []) {
-        const addonProduct = state.products.find(product => product.id === addon.id);
+        const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
         if (addonProduct?.trackStock) {
           addonProduct.stock = Math.max(0, addonProduct.stock - addon.qty);
           touchedProductIds.push(addonProduct.id);
@@ -12955,7 +13033,7 @@ async function submitOrder() {
   }
   const order = {
     id: uid(),
-    number: orderNumber(),
+    number: merchantStockCheckoutNumber(),
     source: "Kasir",
     merchantCode: activePosMerchantCode(),
     type: orderType,
@@ -12994,7 +13072,7 @@ async function submitOrder() {
   const touchedProductIds = applyLimitedStockItems(order.items, -1, `Penjualan ${order.number}`);
   for (const item of order.items) {
     for (const addon of item.addons || []) {
-      const addonProduct = state.products.find(product => product.id === addon.id);
+      const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
       if (addonProduct?.trackStock) {
         addonProduct.stock = Math.max(0, addonProduct.stock - addon.qty);
         touchedProductIds.push(addonProduct.id);
@@ -13045,7 +13123,7 @@ async function saveOrderPayLater() {
     }
     const stockValidation = validateLimitedStockItems(additionalItems);
     if (!stockValidation.ok) return toast(limitedStockMessage(stockValidation.product, stockValidation.variantKey, stockValidation.available));
-    const stockCommit = await commitLimitedStockReservations(additionalItems, existingOrder.number, "POS");
+    const stockCommit = await commitLimitedStockReservations(additionalItems, existingOrder.number, "POS", merchantCodeForOrder(existingOrder));
     if (!stockCommit.accepted) {
       return toast(limitedStockFailureMessage(stockCommit.product || stockValidation.product, stockCommit.variantKey || "", stockCommit));
     }
@@ -13074,7 +13152,7 @@ async function saveOrderPayLater() {
     const touchedProductIds = applyLimitedStockItems(additionalItems, -1, `Tambahan bayar nanti ${existingOrder.number}`);
     for (const item of additionalItems) {
       for (const addon of item.addons || []) {
-        const addonProduct = state.products.find(product => product.id === addon.id);
+        const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
         if (addonProduct?.trackStock) {
           addonProduct.stock = Math.max(0, addonProduct.stock - addon.qty);
           touchedProductIds.push(addonProduct.id);
@@ -13099,7 +13177,7 @@ async function saveOrderPayLater() {
   }
   const order = {
     id: uid(),
-    number: orderNumber(),
+    number: merchantStockCheckoutNumber(),
     source: "Kasir",
     merchantCode: activePosMerchantCode(),
     type: orderType,
@@ -13137,7 +13215,7 @@ async function saveOrderPayLater() {
   const touchedProductIds = applyLimitedStockItems(order.items, -1, `Pesanan bayar nanti ${order.number}`);
   for (const item of order.items) {
     for (const addon of item.addons || []) {
-      const addonProduct = state.products.find(product => product.id === addon.id);
+      const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
       if (addonProduct?.trackStock) {
         addonProduct.stock = Math.max(0, addonProduct.stock - addon.qty);
         touchedProductIds.push(addonProduct.id);
@@ -13553,16 +13631,32 @@ function nextKitchenAction(status) {
   }[status];
 }
 
-function advanceOrder(id) {
+function orderWorkStatus(order) {
+  if (orderIsCancelled(order)) return "Dibatalkan";
+  return order.status === "Pesanan Baru" && /^(?:kasir|pos|seblak pos)$/i.test(String(order.source || "").trim()) ? "Sedang Disiapkan" : order.status;
+}
+
+function orderWorkAction(order) {
+  if (!order.items?.length || orderIsCancelled(order) || !orderVisibleInPosOrderList(order)) return "";
+  const status = orderWorkStatus(order);
+  const label = status === "Pesanan Baru" ? "Proses Pesanan" : status === "Sedang Disiapkan" ? "Selesai" : "";
+  if (!label) return "";
+  const actionClass = status === "Sedang Disiapkan" ? "orders-finish-btn" : "orders-process-btn";
+  return `<button class="btn ${actionClass}" type="button" onclick="event.stopPropagation(); advanceOrder(${escapeHtml(JSON.stringify(order.id))}, { fromOrders: true })">${label}</button>`;
+}
+
+function advanceOrder(id, { fromOrders = false } = {}) {
   const order = state.orders.find(item => item.id === id);
-  if (!order) return;
-  if (order.status === "Sedang Disiapkan" && !areAllKitchenItemsPrepared(order)) {
+  if (!order || !orderVisibleToActiveStaff(order)) return;
+  if (fromOrders && (!activeStaff() || !canAccessView("orders") || orderIsCancelled(order) || !orderVisibleInPosOrderList(order))) return;
+  if (fromOrders && !order.items?.length) return toast("Rincian pesanan belum tersedia. Muat ulang pesanan terlebih dahulu.", 4800);
+  if (!fromOrders && order.status === "Sedang Disiapkan" && !areAllKitchenItemsPrepared(order)) {
     return toast("Centang semua item yang sudah siap terlebih dahulu.");
   }
   const next = {
     "Pesanan Baru": ["Sedang Disiapkan", "preparedAt"],
     "Sedang Disiapkan": ["Selesai", "completedAt"]
-  }[order.status];
+  }[fromOrders ? orderWorkStatus(order) : order.status];
   if (!next) return;
   const wasNewOrder = isNewOrderStatus(order);
   order.status = next[0];
@@ -13572,7 +13666,13 @@ function advanceOrder(id) {
     order.preparedItems ||= {};
     sanitizeKitchenPreparedItems(order);
   }
-  if (order.status === "Selesai") lockKitchenPreparedBatches(order);
+  if (order.status === "Selesai") {
+    if (fromOrders && sessionStorage.getItem("orders_quick_filter") === "Sedang Disiapkan") {
+      sessionStorage.setItem("orders_quick_filter", "Semua");
+    }
+    if (fromOrders && order.type === "Delivery") order.readyAt ||= order.completedAt;
+    lockKitchenPreparedBatches(order);
+  }
   audit("Status pesanan diubah", `${order.number} menjadi ${order.status}`);
   setKitchenOptimisticOrderMutation(order, {
     status: order.status,
@@ -13582,7 +13682,7 @@ function advanceOrder(id) {
     preparedItems: order.preparedItems
   });
   saveState();
-  syncOrderToSupabase(order).then(synced => {
+  syncOrderToSupabase(order, { statusOnly: fromOrders }).then(synced => {
     if (synced) scheduleKitchenOptimisticOrderMutationClear(order);
   });
   broadcastRealtimeEvent("orders");
@@ -13671,6 +13771,7 @@ async function cancelOrder(id, reason = "") {
     return false;
   }
   const hasLimitedStock = (order.items || []).some(item => {
+    if (item.merchantStockCode) return false;
     const product = state.products.find(candidate => candidate.id === item.productId);
     return item.stockTracked === true || limitedStockRequiresOnline(product, item.stockVariantKey || cartItemVariantKey(item));
   });
@@ -13679,6 +13780,13 @@ async function cancelOrder(id, reason = "") {
     return false;
   }
   cancelOrderProcessingIds.add(id);
+  try {
+    await restoreMerchantStockForOrder(order);
+  } catch (error) {
+    cancelOrderProcessingIds.delete(id);
+    toast(error.message || "Gagal mengembalikan stok merchant.");
+    return false;
+  }
   const remotelyRestored = hasLimitedStock ? await restoreLimitedStockCommit(order.number) : false;
   order.status = "Dibatalkan";
   order.cancelledAt = new Date().toISOString();
@@ -13686,7 +13794,7 @@ async function cancelOrder(id, reason = "") {
   const touchedProductIds = applyLimitedStockItems(order.items, 1, `Pembatalan ${order.number}`);
   for (const item of order.items) {
     for (const addon of item.addons || []) {
-      const addonProduct = state.products.find(product => product.id === addon.id);
+      const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
       if (addonProduct?.trackStock) {
         addonProduct.stock += addon.qty;
         touchedProductIds.push(addonProduct.id);
@@ -13716,7 +13824,24 @@ function canDeleteOrderCard(order) {
   return Boolean(order?.id) && activeRole() === "owner";
 }
 
-function openDeleteOrderDialog(id) {
+async function openDeleteReportOrderCard(reportKey) {
+  if (view !== "orders" || activeRole() !== "owner") return;
+  const order = reportOnlyCompletedOrders(ordersDateRange(), [], ordersMerchantCode())
+    .find(card => card.reportKey === reportKey);
+  if (!order?.supabaseId || order.imported) return toast("Pesanan tidak ditemukan.");
+  if (!canAttemptSupabaseSync()) return toast("Supabase belum tersambung. Hapus permanen belum bisa dilakukan.");
+  const findOrder = () => state.orders.find(item => item.supabaseId === order.supabaseId
+    && orderMatchesMerchant(item, ordersMerchantCode()));
+  if (!findOrder()) {
+    await loadRecentOrdersFromSupabase({ force: true, silent: true, reason: "delete-order-card", orderIds: [order.supabaseId] });
+  }
+  if (view !== "orders" || activeRole() !== "owner") return;
+  const loadedOrder = findOrder();
+  if (!loadedOrder) return toast("Pesanan belum berhasil dimuat. Coba lagi.");
+  openDeleteOrderDialog(loadedOrder.id, reportKey);
+}
+
+function openDeleteOrderDialog(id, reportKey = "") {
   const order = state.orders.find(item => item.id === id);
   if (!canDeleteOrderCard(order)) return toast("Hapus pesanan hanya untuk Owner.");
   openConfirmDialog({
@@ -13727,21 +13852,24 @@ function openDeleteOrderDialog(id) {
     cancelLabel: "Batal",
     danger: true,
     skipHistory: true,
-    onConfirm: () => deleteOrderCard(id)
+    onConfirm: () => deleteOrderCard(id, reportKey)
   });
 }
 
-async function deleteOrderCard(id) {
+async function deleteOrderCard(id, reportKey = "") {
   const order = state.orders.find(item => item.id === id);
   if (!canDeleteOrderCard(order)) return toast("Hapus pesanan hanya untuk Owner.");
   if (deleteOrderProcessingIds.has(id)) return;
   if (!canAttemptSupabaseSync()) return toast("Supabase belum tersambung. Hapus permanen belum bisa dilakukan.");
   deleteOrderProcessingIds.add(id);
   try {
-    await deleteOrderFromSupabase(order);
+    if (!await deleteOrderFromSupabase(order)) throw new Error("Supabase belum tersambung.");
+    await restoreMerchantStockForOrder(order);
     const stockRestore = await restoreOrderStockBeforeDelete(order);
     state.orders = state.orders.filter(item => item.id !== id);
-    state.syncQueue = (state.syncQueue || []).filter(item => item.orderId !== orderSyncQueueId(order) && item.orderNumber !== order.number);
+    state.syncQueue = (state.syncQueue || []).filter(item => item.orderId !== orderSyncQueueId(order));
+    state.deletedReportKeys = [...new Set([...(state.deletedReportKeys || []), reportKey || reportRecordKey(orderReportRecord(order))])].slice(-500);
+    invalidateReportCaches();
     audit("Pesanan dihapus Owner", `${order.number} ${order.serviceInfo || ""} ${order.customer || ""} stok ${stockRestore.restored ? "dikembalikan" : "tidak berubah"}`.trim());
     saveState();
     if (stockRestore.remotelyRestored) {
@@ -13780,6 +13908,7 @@ async function restoreOrderStockBeforeDelete(order) {
     return { restored: false, remotelyRestored: false, touchedProductIds: [] };
   }
   const hasLimitedStock = (order?.items || []).some(item => {
+    if (item.merchantStockCode) return false;
     const product = state.products.find(candidate => candidate.id === item.productId);
     return item.stockTracked === true || limitedStockRequiresOnline(product, item.stockVariantKey || cartItemVariantKey(item));
   });
@@ -13787,7 +13916,7 @@ async function restoreOrderStockBeforeDelete(order) {
   const touchedProductIds = applyLimitedStockItems(order.items, 1, `Hapus pesanan ${order.number}`);
   for (const item of order.items || []) {
     for (const addon of item.addons || []) {
-      const addonProduct = state.products.find(product => product.id === addon.id);
+      const addonProduct = item.merchantStockCode ? null : state.products.find(product => product.id === addon.id);
       if (addonProduct?.trackStock) {
         addonProduct.stock += addon.qty;
         touchedProductIds.push(addonProduct.id);
@@ -13809,13 +13938,19 @@ async function deleteOrderFromSupabase(order) {
   if (!order || !canAttemptSupabaseSync()) return false;
   await ensureSupabaseProfile();
   const orderIds = new Set([order.supabaseId].filter(Boolean));
-  if (order.number) {
-    const { data, error } = await supabaseClient
-      .from("orders")
-      .select("id")
-      .eq("order_number", order.number);
+  if (!orderIds.size && order.number) {
+    const merchantCode = merchantCodeForOrder(order);
+    const merchantId = order.merchantId || merchantByCode(merchantCode)?.remoteId;
+    let query = supabaseClient.from("orders").select("id").eq("order_number", order.number);
+    if (merchantCode !== DEFAULT_MERCHANT_CODE) {
+      if (!supabaseSupportsMerchantId || !merchantId) throw new Error("Merchant pesanan tidak ditemukan.");
+      query = query.eq("merchant_id", merchantId);
+    } else if (supabaseSupportsMerchantId) {
+      query = merchantId ? query.or(`merchant_id.eq.${merchantId},merchant_id.is.null`) : query.is("merchant_id", null);
+    }
+    const { data, error } = await query.maybeSingle();
     if (error) throw error;
-    (data || []).forEach(row => row?.id && orderIds.add(row.id));
+    if (data?.id) orderIds.add(data.id);
   }
   const ids = [...orderIds];
   if (!ids.length) return true;
@@ -13953,14 +14088,19 @@ function renderOrders() {
   requestReportOrderSummary(dateRange);
   const quickFilters = [
     ["Semua", "Semua"],
-    ["Ditempat", "Dine In"],
-    ["Bungkus", "Take Away"],
+    ["Dine In", "Dine In"],
+    ["Take Away", "Take Away"],
+    ["Delivery", "Delivery"],
     ["Batal", "Dibatalkan"]
   ];
-  const periodOrders = state.orders.filter(order => orderVisibleToActiveStaff(order) && orderMatchesMerchant(order, merchantCode) && orderInOrdersRange(order, dateRange));
+  const periodOrders = state.orders.filter(order => orderVisibleToActiveStaff(order) && orderMatchesMerchant(order, merchantCode) && (
+    orderInOrdersRange(order, dateRange)
+    || (dateRange.period === "today" && !orderIsCancelled(order)
+      && ["Pesanan Baru", "Sedang Disiapkan"].includes(orderWorkStatus(order)))
+  ));
   const posOrders = periodOrders.filter(orderVisibleInPosOrderList);
-  const newOrders = posOrders.filter(order => order.status === "Pesanan Baru");
-  const processOrders = posOrders.filter(order => order.status === "Sedang Disiapkan");
+  const newOrders = posOrders.filter(order => orderWorkStatus(order) === "Pesanan Baru");
+  const processOrders = posOrders.filter(order => orderWorkStatus(order) === "Sedang Disiapkan");
   const doneOrders = posOrders.filter(order => order.status === "Selesai");
   const unpaid = posOrders.filter(order => order.paymentStatus !== "Lunas" && order.status !== "Dibatalkan");
   const orderSummary = reportOrderSummary(dateRange, merchantCode);
@@ -13969,6 +14109,7 @@ function renderOrders() {
   const filteredReportOrders = reportOnlyOrders.filter(order => orderMatchesQuickFilter(order, quickFilter));
   const ordered = [...filtered, ...filteredReportOrders].sort(ordersEntryStableSort);
   const visibleOrders = ordered.filter(order => orderMatchesSearch(order, query));
+  requestReportOrderDetails(visibleOrders);
   const visibleSequences = orderSequenceMap(visibleOrders);
   const visibleCount = visibleOrders.length;
   const doneCount = orderSummary.loaded ? orderSummary.totalDone : doneOrders.length;
@@ -14010,7 +14151,7 @@ function renderOrders() {
         </div>
       </div>
       <div class="orders-list-grid" data-orders-list>
-        ${visibleOrders.map(order => orderCenterCard(order, { searchQuery: query, sequenceNumber: visibleSequences.get(order.id) || 0 })).join("")}
+        ${ordered.map(order => orderCenterCard(order, { fromOrders: true, searchQuery: query, sequenceNumber: visibleSequences.get(order.id) || 0 })).join("")}
         <div class="empty orders-search-empty" ${visibleCount ? "hidden" : ""}>Belum ada pesanan pada filter ini.</div>
       </div>
     </section>
@@ -14026,7 +14167,11 @@ function orderInOrdersRange(order, range) {
   const createdAt = new Date(order?.createdAt || order?.created_at || 0);
   if (!Number.isNaN(createdAt.getTime()) && createdAt >= range.start && createdAt <= range.end) return true;
   if (range.period !== "today") return false;
-  if (["Selesai", "Dibatalkan"].includes(order?.status) || order?.paymentStatus === "Lunas") return false;
+  if (order?.status === "Selesai") {
+    const completedAt = new Date(order.completedAt || order.completed_at || 0);
+    return completedAt >= range.start && completedAt <= range.end;
+  }
+  if (orderIsCancelled(order) || orderIsPaid(order)) return false;
   const activityAt = orderListActivityAt(order);
   if (!activityAt || activityAt === order?.createdAt || activityAt === order?.created_at) return false;
   const activityDate = new Date(activityAt);
@@ -14055,7 +14200,7 @@ function orderSearchText(order) {
 
 function orderMatchesQuickFilter(order, quickFilter) {
   return quickFilter === "Semua"
-    || order.status === quickFilter
+    || orderWorkStatus(order) === quickFilter
     || order.type === quickFilter
     || (quickFilter === "Belum Lunas" && order.paymentStatus !== "Lunas" && order.status !== "Dibatalkan");
 }
@@ -14118,10 +14263,26 @@ function setSettingsTab(tab) {
   render();
 }
 
+function orderCardPrintButton(order) {
+  if (!orderIsPaid(order) && (orderIsCancelled(order) || !order.items?.length)) return "";
+  const id = escapeHtml(JSON.stringify(order.id));
+  const reportKey = escapeHtml(JSON.stringify(order.reportKey || ""));
+  return `<button class="btn green orders-print-receipt-btn" type="button" onclick="event.stopPropagation(); printOrderCardReceipt(${id}, ${reportKey})">Print Struk</button>`;
+}
+
 function orderCenterCard(order, options = {}) {
   const qty = (order.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const expanded = sessionStorage.getItem(`orders_expanded_${order.id}`) === "1";
-  const compactStatus = compactOrderStatus(order.status);
+  const displayStatus = options.fromOrders ? orderWorkStatus(order) : order.status;
+  const compactStatus = compactOrderStatus(displayStatus);
+  const type = String(order.type || "-");
+  const onlineTakeaway = ["PICKUP_PREORDER", "TAKEAWAY"].includes(String(order.customerOrderType || order.orderMode || order.customer_order_type || "").toUpperCase())
+    || /self order/i.test(order.source || "") || order.serviceInfo === "Takeaway-Rumah";
+  const serviceLabel = /^dine[\s_-]*in$/i.test(type) ? orderServiceInfoDisplay(order)
+    : /^take[\s_-]*away$/i.test(type) ? (onlineTakeaway ? "Takeaway Online" : "Takeaway")
+    : type;
+  const heading = `${orderSequenceBadge(options.sequenceNumber)}<span class="orders-service-chip">${escapeHtml(serviceLabel)}</span><strong>${escapeHtml(customerDisplayName(order.customer))}</strong>`;
+  const number = escapeHtml(displayOrderNumber(order.number));
   const searchable = Object.prototype.hasOwnProperty.call(options, "searchQuery");
   const searchQuery = String(options.searchQuery || "");
   const searchAttributes = searchable
@@ -14131,42 +14292,53 @@ function orderCenterCard(order, options = {}) {
     return `
       <article class="orders-card unpaid-compact-card ${orderStatusClass(order.status)}" ${searchAttributes} onclick="toggleOrderItems('${order.id}', true)">
         <div class="unpaid-compact-head">
-          <strong>${escapeHtml(displayOrderNumber(order.number))}</strong>
+          <div class="order-title-row orders-customer-heading">${heading}</div>
           <b>${money(orderTotal(order))}</b>
         </div>
         <div class="unpaid-compact-meta">
-          <span>${escapeHtml(customerDisplayName(order.customer))}</span>
-          <span>${escapeHtml(orderServiceInfoDisplay(order))}</span>
-          <span>${escapeHtml(orderTypeLabel(order.type))}</span>
+          <span>${number}</span>
+          <span>${escapeHtml(type)}</span>
         </div>
       </article>
     `;
   }
   if (order.reportOnly) {
+    const detailLoading = reportOrderDetailLoadingKeys.has(order.reportKey);
+    const items = (order.items || []).map(item => `
+      <div class="orders-item-line">
+        <span><b>${escapeHtml(orderItemInlineLabel(item))}</b>${orderItemNoteHtml(item, "orders-item-note")}</span>
+        <strong>${money(cartItemTotal(item))}</strong>
+      </div>`).join("");
     return `
       <article class="orders-card is-done" ${searchAttributes}>
         <div class="orders-card-head">
           <div>
-            <div class="order-title-row">
-              ${orderSequenceBadge(options.sequenceNumber)}
-              <strong>${escapeHtml(displayOrderNumber(order.number))}</strong>
-            </div>
+            <div class="order-title-row orders-customer-heading">${heading}</div>
             <span>${dateTime(order.paidAt || order.createdAt)}</span>
           </div>
           <span class="orders-status-pill done">Selesai</span>
         </div>
         <div class="orders-card-meta">
-          <span>${escapeHtml(orderTypeLabel(order.type))}</span>
-          <span>${escapeHtml(orderServiceInfoDisplay(order))}</span>
-          <span>${escapeHtml(customerDisplayName(order.customer))}</span>
+          <span>${escapeHtml(type)}</span>
+          <span>${number}</span>
           <span>Lunas</span>
         </div>
         <div class="orders-card-items">
-          <span class="muted">Ringkasan transaksi dari laporan.</span>
+          ${order.note ? `<p class="orders-item-group-note"><b>Catatan:</b> ${escapeHtml(order.note)}</p>` : ""}
+          ${items || (order.imported
+            ? '<span class="muted">Ringkasan transaksi dari laporan. Rincian item data impor belum tersedia.</span>'
+            : detailLoading ? '<span class="muted" role="status">Memuat rincian pesanan...</span>'
+            : `<button class="btn orders-report-detail-btn" type="button" onclick="openReportCardDetails(${escapeHtml(JSON.stringify(order.reportKey))})">Muat rincian pesanan</button>`)}
         </div>
         <div class="orders-card-total">
           <span>Transaksi selesai</span>
           <strong>${money(orderTotal(order))}</strong>
+        </div>
+        <div class="orders-card-actions">
+          ${orderCardPrintButton(order)}
+          ${canDeleteOrderCard(order) && order.supabaseId && !order.imported
+            ? `<button class="btn red" type="button" onclick="openDeleteReportOrderCard(${escapeHtml(JSON.stringify(order.reportKey))})">Hapus</button>`
+            : ""}
         </div>
       </article>
     `;
@@ -14206,8 +14378,9 @@ function orderCenterCard(order, options = {}) {
     `;
   }).join("");
   const actions = [
+    orderWorkAction(order),
     order.paymentStatus !== "Lunas" && order.status !== "Dibatalkan" ? `<button class="btn green" type="button" onclick="event.preventDefault(); event.stopPropagation(); payUnpaidOrder('${order.id}')">Bayar</button>` : "",
-    order.paymentStatus === "Lunas" ? `<button class="btn green orders-print-receipt-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); printOrderCardReceipt('${order.id}')">Print Struk</button>` : "",
+    orderCardPrintButton(order),
     canCorrectOrder(order) ? `<button class="btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); openOrderCorrection('${order.id}')">Koreksi Pesanan</button>` : "",
     canMoveOrderTable(order) ? `<button class="btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); openMoveOrderTableDialog('${order.id}', ${options.returnToUnpaid ? "'unpaid'" : "'orders'"})">Pindahkan Meja</button>` : "",
     canCancelOrder(order) ? `<button class="btn red" type="button" onclick="event.preventDefault(); event.stopPropagation(); openCancelOrderDialog('${order.id}', ${options.returnToUnpaid ? "true" : "false"})">Batalkan</button>` : "",
@@ -14221,13 +14394,10 @@ function orderCenterCard(order, options = {}) {
       </div>`
     : "";
   return `
-    <article class="orders-card ${options.compactUnpaid ? "unpaid-detail-card" : ""} ${orderStatusClass(order.status)} ${expanded ? "is-expanded" : ""}" ${searchAttributes} ${options.returnToUnpaid ? `onclick="toggleOrderItems('${order.id}', true)"` : ""}>
+    <article class="orders-card ${options.compactUnpaid ? "unpaid-detail-card" : ""} ${orderStatusClass(displayStatus)} ${expanded ? "is-expanded" : ""}" ${searchAttributes} ${options.returnToUnpaid ? `onclick="toggleOrderItems('${order.id}', true)"` : ""}>
       <div class="orders-card-head">
         <div>
-          <div class="order-title-row">
-            ${orderSequenceBadge(options.sequenceNumber)}
-            <strong>${escapeHtml(displayOrderNumber(order.number))}</strong>
-          </div>
+          <div class="order-title-row orders-customer-heading">${heading}</div>
           <span>${dateTime(order.createdAt)}</span>
         </div>
         <div class="orders-card-statuses">
@@ -14236,9 +14406,8 @@ function orderCenterCard(order, options = {}) {
         </div>
       </div>
       <div class="orders-card-meta">
-        <span>${escapeHtml(orderTypeLabel(order.type))}</span>
-        <span>${escapeHtml(orderServiceInfoDisplay(order))}</span>
-        <span>${escapeHtml(customerDisplayName(order.customer))}</span>
+        <span>${escapeHtml(type)}</span>
+        <span>${number}</span>
         <span>${escapeHtml(order.paymentStatus || "-")}</span>
       </div>
       <div class="orders-card-items">
@@ -15315,14 +15484,6 @@ function setStockFilter(key, value) {
   render();
 }
 
-function filterStockList(query = "") {
-  sessionStorage.setItem("stock_query", query);
-  const normalized = query.trim().toLowerCase();
-  document.querySelectorAll("[data-stock-row]").forEach(row => {
-    row.hidden = normalized && !row.dataset.stockSearch.includes(normalized);
-  });
-}
-
 function stockSummaryCard(label, value, hint, tone = "", onclick = "", active = false) {
   const actionAttrs = onclick ? ` role="button" tabindex="0" onclick="${onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${onclick}}"` : "";
   return `
@@ -15334,66 +15495,11 @@ function stockSummaryCard(label, value, hint, tone = "", onclick = "", active = 
   `;
 }
 
-function stockProductCardHtml() {
-  return "";
-}
-
-function stockVariantDetailsHtml(product, variantGroups) {
-  const openIds = JSON.parse(sessionStorage.getItem("stock_variant_open") || "[]");
-  const isOpen = openIds.includes(product.id);
-  const variantCount = variantGroups.flatMap(group => group.variants).length;
-  return `
-    <details class="stock-variant-details" ${isOpen ? "open" : ""} ontoggle='syncStockVariantOpen(this, ${JSON.stringify(product.id)})'>
-      <summary><span></span><b>Varian</b><small>${variantCount} opsi</small><i aria-hidden="true"></i><span></span></summary>
-      <div class="stock-variant-panel">
-        ${variantGroups.map(group => `
-          <section class="stock-variant-group">
-            <h4>${escapeHtml(group.title)}</h4>
-            <div class="stock-variant-list">
-              ${group.variants.map(variant => stockVariantRowHtml(product, variant)).join("")}
-            </div>
-          </section>
-        `).join("")}
-      </div>
-    </details>
-  `;
-}
-
 function syncStockVariantOpen(details, productId) {
   const openIds = new Set(JSON.parse(sessionStorage.getItem("stock_variant_open") || "[]"));
   if (details.open) openIds.add(productId);
   else openIds.delete(productId);
   sessionStorage.setItem("stock_variant_open", JSON.stringify([...openIds]));
-}
-
-function stockVariantRowHtml(product, variant) {
-  const soldOut = isProductVariantSoldOut(product, variant.key);
-  return `
-    <div class="stock-variant-row">
-      <span>${escapeHtml(variant.label)}</span>
-      <span class="stock-variant-actions">
-        <button type="button" class="${soldOut ? "" : "active"}" onclick='toggleStockVariantAvailability(${JSON.stringify(product.id)}, ${JSON.stringify(variant.key)}, false)'>Tersedia</button>
-        <button type="button" class="${soldOut ? "danger active" : "danger"}" onclick='toggleStockVariantAvailability(${JSON.stringify(product.id)}, ${JSON.stringify(variant.key)}, true)'>Habis</button>
-      </span>
-    </div>
-  `;
-}
-
-function toggleStockVariantAvailability(productId, variantKey, soldOut) {
-  const product = state.products.find(item => item.id === productId);
-  if (!product) return;
-  const openIds = new Set(JSON.parse(sessionStorage.getItem("stock_variant_open") || "[]"));
-  openIds.add(productId);
-  sessionStorage.setItem("stock_variant_open", JSON.stringify([...openIds]));
-  product.soldOutVariants ||= {};
-  if (soldOut) product.soldOutVariants[variantKey] = true;
-  else delete product.soldOutVariants[variantKey];
-  saveState();
-  syncMasterEntity("product", product, "upsert", { userInitiated: true }).finally(() => {
-    if (view === "stock") render();
-  });
-  broadcastRealtimeEvent("products");
-  render();
 }
 
 function setStockOpnameTab(tab) {
@@ -15649,24 +15755,69 @@ function reportOnlyCompletedOrders(range, localOrders = [], merchantCode = "all"
   const localNumbers = new Set((localOrders || []).map(order => `${merchantCodeForOrder(order)}:${String(order?.number || "").trim()}`));
   return summary.rows
     .filter(record => !localKeys.has(reportRecordKey(record)) && !localNumbers.has(`${merchantCodeForOrder(record)}:${String(record?.number || "").trim()}`))
-    .map(record => ({
-      id: `report-${reportRecordKey(record)}`,
-      number: record.number,
-      merchantCode: merchantCodeForOrder(record),
-      createdAt: record.createdAt,
-      paidAt: record.paidAt,
-      source: record.source,
-      type: normalizedOrderType(record.type),
-      customer: record.customer,
-      serviceInfo: record.serviceInfo || "-",
-      status: "Selesai",
-      paymentStatus: "Lunas",
-      subtotal: Number(record.subtotal || record.total || 0),
-      discount: Number(record.discount || 0),
-      total: Number(record.total || 0),
-      items: record.items || [],
-      reportOnly: true
-    }));
+    .map(record => {
+      const reportKey = reportRecordKey(record);
+      const detail = supabaseReportDetailCache.get(reportKey);
+      return {
+        id: `report-${reportKey}`,
+        supabaseId: record.imported ? "" : record.id,
+        number: record.number,
+        merchantCode: merchantCodeForOrder(record),
+        createdAt: record.createdAt,
+        paidAt: record.paidAt,
+        source: record.source,
+        type: normalizedOrderType(record.type),
+        customer: record.customer,
+        serviceInfo: detail?.serviceInfo || record.serviceInfo || "-",
+        status: "Selesai",
+        paymentStatus: "Lunas",
+        paymentMethod: detail?.paymentMethod || record.paymentMethod,
+        paymentBreakdown: detail?.paymentBreakdown || record.paymentBreakdown,
+        receivedAmount: detail?.receivedAmount ?? record.receivedAmount,
+        changeAmount: detail?.changeAmount ?? record.changeAmount,
+        subtotal: Number(record.subtotal || record.total || 0),
+        discount: Number(record.discount || 0),
+        total: Number(record.total || 0),
+        items: record.items?.length ? record.items : detail?.items || [],
+        note: detail?.note || record.note || "",
+        imported: Boolean(record.imported),
+        reportKey,
+        reportOnly: true
+      };
+    });
+}
+
+async function requestReportOrderDetails(orders, force = false) {
+  if (view !== "orders" || !supabaseReadable()) return;
+  const candidates = orders.filter(order => order.reportOnly && !order.imported && !order.items?.length
+    && !reportOrderDetailLoadingKeys.has(order.reportKey) && (force || !supabaseReportDetailCache.has(order.reportKey)))
+    .slice(0, Math.max(0, 4 - reportOrderDetailLoadingKeys.size));
+  if (!candidates.length) return;
+  const recordsByKey = new Map(reportSourceRecords(ordersDateRange(), ordersMerchantCode()).map(record => [reportRecordKey(record), record]));
+  const eligible = candidates.filter(order => {
+    const record = recordsByKey.get(order.reportKey);
+    return record && !record.imported && orderVisibleToActiveStaff(record);
+  });
+  if (!eligible.length) return;
+  await Promise.allSettled(eligible.map(async order => {
+    const key = order.reportKey;
+    const record = recordsByKey.get(key);
+    reportOrderDetailLoadingKeys.add(key);
+    if (force) supabaseReportDetailCache.delete(key);
+    try {
+      const detail = await loadSupabaseOrderDetailForReport(record);
+      supabaseReportDetailCache.set(key, detail);
+    } finally {
+      reportOrderDetailLoadingKeys.delete(key);
+    }
+  }));
+  if (view === "orders") renderWhenInteractionIdle();
+}
+
+function openReportCardDetails(reportKey) {
+  const pending = requestReportOrderDetails([{ reportOnly: true, reportKey }], true);
+  renderWhenInteractionIdle();
+  return pending;
 }
 
 async function deleteReportTransaction(recordKey) {
@@ -16763,10 +16914,9 @@ function resetDemo() {
   });
 }
 
-document.addEventListener("pointerdown", event => {
-  document.querySelectorAll(".merchant-scope-select[open]").forEach(dropdown => {
-    if (!dropdown.contains(event.target)) dropdown.open = false;
-  });
+document.addEventListener("click", event => {
+  const picker = document.querySelector(".themed-merchant-picker[open]");
+  if (picker && !picker.contains(event.target)) picker.open = false;
 });
 
 initializePersistentState();

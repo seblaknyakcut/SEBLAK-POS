@@ -19,8 +19,8 @@ function productSalesSummaryLoadedForRange(range) {
   if (!range) return false;
   if (typeof supabaseProductSalesUnavailable !== "undefined" && supabaseProductSalesUnavailable) return false;
   if (typeof supabaseProductSalesLastLoadOk !== "undefined" && !supabaseProductSalesLastLoadOk) return false;
-  if (typeof supabaseProductSalesLoadKey === "undefined" || typeof reportLoadKey !== "function") return false;
-  return supabaseProductSalesLoadKey === reportLoadKey(range) && Number(supabaseProductSalesLoadedAt || 0) > 0;
+  if (typeof supabaseProductSalesLoadKey === "undefined" || typeof productSalesLoadKey !== "function") return false;
+  return supabaseProductSalesLoadKey === productSalesLoadKey(range) && Number(supabaseProductSalesLoadedAt || 0) > 0;
 }
 
 function productSalesSummaryPendingForRange(range) {
@@ -43,6 +43,65 @@ function productSalesSummaryRecordsInRange(range, merchantCode = "all") {
     const key = row.salesDate || row.sales_date || row.date || "";
     return key >= startKey && key <= endKey;
   });
+}
+
+function productSalesReportRows(range, merchantCode, completed) {
+  const remoteProductRows = productSalesSummaryLoadedForRange(range)
+    ? productSalesSummaryRecordsInRange(range, merchantCode)
+    : [];
+  const productSalesSummaryPending = productSalesSummaryPendingForRange(range);
+  const byProduct = {};
+  if (!remoteProductRows.length && !productSalesSummaryPending) {
+    for (const order of completed) {
+      for (const item of order.items || []) {
+        byProduct[item.name] ??= { code: "", qty: 0, value: 0, profit: 0, transactionCount: 0, source: "SEBLAK POS", periods: new Set() };
+        byProduct[item.name].qty += Number(item.qty || 0);
+        byProduct[item.name].value += cartItemTotal(item);
+        byProduct[item.name].profit += (Number(item.price || 0) - Number(item.cost || 0)) * Number(item.qty || 1);
+        byProduct[item.name].transactionCount += 1;
+        byProduct[item.name].periods.add("Transaksi aplikasi");
+        for (const addon of item.addons || []) {
+          const addonName = addon.name || "Add-on";
+          byProduct[addonName] ??= { code: "", qty: 0, value: 0, profit: 0, transactionCount: 0, source: "SEBLAK POS Add-on", periods: new Set() };
+          const addonQty = Number(addon.qty || 1);
+          byProduct[addonName].qty += addonQty;
+          byProduct[addonName].value += Number(addon.price || 0) * addonQty;
+          byProduct[addonName].profit += addonProfit(addon);
+          byProduct[addonName].transactionCount += 1;
+          byProduct[addonName].periods.add("Transaksi aplikasi");
+        }
+      }
+    }
+  }
+  for (const row of remoteProductRows) {
+    const key = row.code ? `${row.code} - ${row.name}` : row.name;
+    byProduct[key] ??= { code: row.code || "", displayName: row.name || key, qty: 0, value: 0, profit: 0, transactionCount: 0, source: "Supabase Ringkasan Barang", periods: new Set() };
+    byProduct[key].qty += Number(row.qty || 0);
+    byProduct[key].value += Number(row.revenue || 0);
+    byProduct[key].profit += Number(row.profit || 0);
+    byProduct[key].transactionCount += Number(row.transactionCount || 0);
+    if (row.source) byProduct[key].source = row.source;
+    if (row.salesDate) byProduct[key].periods.add(formatDateKey(row.salesDate));
+  }
+  const legacyProductRows = productSalesSummaryPending ? [] : productSalesRecordsInRange(range, merchantCode);
+  for (const row of legacyProductRows) {
+    const key = row.code ? `${row.code} - ${row.name}` : row.name;
+    byProduct[key] ??= { code: row.code || "", displayName: row.name || key, qty: 0, value: 0, profit: 0, transactionCount: 0, source: "Import Penjualan Barang Lama", periods: new Set() };
+    byProduct[key].qty += Number(row.qty || 0);
+    byProduct[key].value += Number(row.revenue || 0);
+    byProduct[key].profit += Number(row.profit || 0);
+    byProduct[key].transactionCount += Number(row.transactionCount || 0);
+    if (row.source) byProduct[key].source = row.source;
+    byProduct[key].periods.add(productSalesPeriodLabel(row));
+  }
+  const rows = Object.entries(byProduct)
+    .map(([name, data]) => ({ name, ...data, periodLabel: [...data.periods].join(", ") }))
+    .sort((a, b) => b.qty - a.qty || b.value - a.value);
+  return {
+    rows,
+    remoteCount: remoteProductRows.length,
+    legacyCount: legacyProductRows.length
+  };
 }
 
 function setProductReportQuery(value) {
@@ -148,58 +207,9 @@ function renderReports() {
     }) }
   };
   const maxTrend = Math.max(1, ...trend.map(item => item.count));
-  const remoteProductRows = productSalesSummaryRecordsInRange(range, merchantCode);
-  const useRemoteProductSales = productSalesSummaryLoadedForRange(range)
-    && (merchantCode === "all" || remoteProductRows.length > 0);
   const productSalesSummaryPending = productSalesSummaryPendingForRange(range);
-  const byProduct = {};
-  if (!useRemoteProductSales && !productSalesSummaryPending) {
-    for (const order of completed) {
-      for (const item of order.items || []) {
-        byProduct[item.name] ??= { code: "", qty: 0, value: 0, profit: 0, transactionCount: 0, source: "SEBLAK POS", periods: new Set() };
-        byProduct[item.name].qty += item.qty;
-        byProduct[item.name].value += cartItemTotal(item);
-        byProduct[item.name].profit += (Number(item.price || 0) - Number(item.cost || 0)) * Number(item.qty || 1);
-        byProduct[item.name].transactionCount += 1;
-        byProduct[item.name].periods.add("Transaksi aplikasi");
-        for (const addon of item.addons || []) {
-          const addonName = addon.name || "Add-on";
-          byProduct[addonName] ??= { code: "", qty: 0, value: 0, profit: 0, transactionCount: 0, source: "SEBLAK POS Add-on", periods: new Set() };
-          const addonQty = Number(addon.qty || 1);
-          byProduct[addonName].qty += addonQty;
-          byProduct[addonName].value += Number(addon.price || 0) * addonQty;
-          byProduct[addonName].profit += addonProfit(addon);
-          byProduct[addonName].transactionCount += 1;
-          byProduct[addonName].periods.add("Transaksi aplikasi");
-        }
-      }
-    }
-  }
-  for (const row of remoteProductRows) {
-    const key = row.code ? `${row.code} - ${row.name}` : row.name;
-    byProduct[key] ??= { code: row.code || "", displayName: row.name || key, qty: 0, value: 0, profit: 0, transactionCount: 0, source: "Supabase Ringkasan Barang", periods: new Set() };
-    byProduct[key].qty += Number(row.qty || 0);
-    byProduct[key].value += Number(row.revenue || 0);
-    byProduct[key].profit += Number(row.profit || 0);
-    byProduct[key].transactionCount += Number(row.transactionCount || 0);
-    if (row.source) byProduct[key].source = row.source;
-    if (row.salesDate) byProduct[key].periods.add(formatDateKey(row.salesDate));
-  }
-  const legacyProductRows = productSalesSummaryPending ? [] : productSalesRecordsInRange(range, merchantCode);
-  for (const row of legacyProductRows) {
-    const key = row.code ? `${row.code} - ${row.name}` : row.name;
-    byProduct[key] ??= { code: row.code || "", displayName: row.name || key, qty: 0, value: 0, profit: 0, transactionCount: 0, source: "Import Penjualan Barang Lama", periods: new Set() };
-    byProduct[key].qty += Number(row.qty || 0);
-    byProduct[key].value += Number(row.revenue || 0);
-    byProduct[key].profit += Number(row.profit || 0);
-    byProduct[key].transactionCount += Number(row.transactionCount || 0);
-    if (row.source) byProduct[key].source = row.source;
-    byProduct[key].periods.add(productSalesPeriodLabel(row));
-  }
+  const { rows: allProductReportRows, remoteCount, legacyCount } = productSalesReportRows(range, merchantCode, completed);
   const productSearch = sessionStorage.getItem("product_report_query") || "";
-  const allProductReportRows = Object.entries(byProduct)
-    .map(([name, data]) => ({ name, ...data, periodLabel: [...(data.periods || [])].join(", ") }))
-    .sort((a, b) => b.qty - a.qty || b.value - a.value);
   const productReportRows = allProductReportRows.filter(row => productReportMatchesQuery(row, productSearch));
   const productQty = productReportRows.reduce((sum, row) => sum + row.qty, 0);
   const productRevenue = productReportRows.reduce((sum, row) => sum + row.value, 0);
@@ -220,11 +230,10 @@ function renderReports() {
       </div>
     `;
   }).join("");
-  const productRows = Object.entries(byProduct).sort((a, b) => b[1].value - a[1].value).slice(0, 10).map(([name, data]) => `<tr><td>${escapeHtml(name)}</td><td>${data.qty}</td><td>${money(data.value)}</td></tr>`).join("");
-  const topProductCards = Object.entries(byProduct)
-    .sort((a, b) => b[1].qty - a[1].qty || b[1].value - a[1].value)
+  const productRows = [...allProductReportRows].sort((a, b) => b.value - a.value).slice(0, 10).map(({ name, ...data }) => `<tr><td>${escapeHtml(name)}</td><td>${data.qty}</td><td>${money(data.value)}</td></tr>`).join("");
+  const topProductCards = allProductReportRows
     .slice(0, 5)
-    .map(([name, data], index) => `
+    .map(({ name, ...data }, index) => `
       <div class="report-rank-row">
         <b>${index + 1}</b>
         <span><strong>${escapeHtml(name)}</strong><small>${data.qty} terjual</small></span>
@@ -354,7 +363,7 @@ function renderReports() {
           <div><small>Pendapatan</small><b data-product-sales-summary="revenue">${money(productRevenue)}</b></div>
           <div><small>Keuntungan</small><b data-product-sales-summary="profit">${money(productProfit)}</b></div>
         </section>
-        <div class="product-sales-notice">${productSalesFilterNote(range, legacyProductRows.length, useRemoteProductSales, remoteProductRows.length)}</div>
+        <div class="product-sales-notice">${productSalesFilterNote(range, legacyCount, remoteCount > 0, remoteCount)}</div>
         <div class="product-sales-list">
           ${productSalesSummaryPending ? empty("Sedang memuat ringkasan barang...") : productReportList || empty("Belum ada rincian barang pada periode ini.")}
           <div data-product-sales-empty ${allProductReportRows.length && !productReportRows.length ? "" : "hidden"}>${empty("Barang tidak ditemukan pada periode ini.")}</div>

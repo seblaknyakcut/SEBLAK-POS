@@ -1,19 +1,52 @@
-# SEBLAK POS - paket GitHub Pages
+# SEBLAK POS
 
-Folder ini berisi file web yang diperlukan untuk menjalankan SEBLAK POS di hosting statis. Tidak perlu proses build.
+Aplikasi kasir baru yang dibuat dari referensi `Kasirin Fresin POS` tanpa mengubah folder referensi.
 
-Pembaruan ini mencakup perbaikan lebar dua panel Penjualan pada tablet, Pembayaran pada layar sempit, pemilih merchant di Pesanan khusus owner/admin, pengaturan Printer dan Struk per perangkat, serta sinkronisasi Penjualan otomatis. APK versi 1.1.7 menyertakan halaman web ini di dalam paket. Jika aplikasi juga dipakai lewat browser biasa, unggah isi folder ini ke hosting agar browser memakai versi yang sama. APK yang sudah terpasang memuat halaman dari paketnya sendiri; perubahan situs tidak mengganti layout APK lama.
+Fitur yang dipangkas dari aplikasi ini:
 
-## Publikasi
+- Halaman dapur
+- Self order
+- Delivery
+- Take away lewat aplikasi self order
 
-1. Unggah **isi folder ini** ke root repository GitHub (bukan folder proyek induk).
-2. Di GitHub, buka **Settings > Pages**. Pilih **Deploy from a branch**, branch `main`, folder `/(root)`, lalu simpan.
-3. Buka alamat GitHub Pages yang ditampilkan setelah publikasi selesai.
+Fitur utama yang tetap tersedia:
 
-Semua path CSS dan JavaScript relatif terhadap `index.html`, jadi aplikasi dapat berjalan pada alamat proyek seperti `https://nama-user.github.io/nama-repo/`.
+- Dashboard
+- Kasir POS
+- Pesanan
+- Produk
+- Stok
+- Laporan
+- Settings
 
-## Sebelum dipakai operasional
+Alur kasir cepat:
 
-- Database Supabase tidak ikut terpasang lewat GitHub Pages. Pastikan skema dan migrasi di folder `supabase/` pada proyek sumber telah diterapkan pada proyek Supabase yang benar.
-- Koneksi Supabase dan anon key sudah ada di `app.js`. Jangan pernah menambahkan `service_role` key atau rahasia lain ke repository publik.
-- Login username/PIN dan pemisahan merchant saat ini masih bergantung pada logika sisi klien. Ini belum menjadi batas keamanan antar merchant yang tidak saling dipercaya; perlu autentikasi server/Supabase Auth dan RLS per merchant sebelum dipakai secara publik untuk banyak merchant.
+- Kolom pencarian POS bisa menerima kode barang/SKU.
+- Ketik kode barang lalu tekan Enter untuk memasukkan 1 item ke keranjang.
+- Produk tetap bisa dicari berdasarkan nama seperti biasa.
+
+Jalankan dengan membuka `index.html` di browser, atau pakai static server lokal dari folder ini.
+
+Supabase:
+
+- URL: `https://yqgnvdcceqnvnuzfhmpe.supabase.co`
+- Anon key dipasang di `app.js`
+- SQL database baru: `supabase/seblak_pos_multi_merchant_schema.sql`
+- Katalog produk dibuat global, sedangkan transaksi memakai `merchant_id`.
+
+## User dan merchant
+
+- Tab Settings > User berisi akun Admin dan daftar Merchant. Merchant baru dibuat bersama akun kasir (username dan PIN).
+- Setiap akun kasir selalu mendapat menu Pesanan, termasuk akun lama dengan akses menu tersimpan. Daftar dan tindakan pesanan kasir mengikuti merchant yang ditetapkan. Owner/Admin dapat memilih Semua merchant atau satu merchant di Dashboard dan Pesanan.
+- Owner dan kasir dapat membuka Stok. Kasir juga dapat membukanya lewat Kelola Stok di halaman Pesanan. Status dan sisa stok produk, varian, serta status add-on diatur per merchant.
+- Transaksi lama tanpa identitas merchant dihitung sebagai `SEBLAK-UTAMA`.
+- Untuk database Supabase yang sudah ada, jalankan `supabase/migrations/20261018_merchant_accounts.sql` di SQL Editor setelah backup. Migrasi ini tidak dijalankan otomatis oleh aplikasi. Jika migrasi belum diterapkan, transaksi merchant baru tetap lokal/antrean dan tidak akan dikirim sebagai merchant utama.
+- Login username/PIN masih disimpan di sisi klien melalui `store_settings.self_order_settings`. Ini **belum** isolasi keamanan multi-tenant. Sebelum digunakan oleh merchant yang tidak saling dipercaya, pindahkan autentikasi ke server/Supabase Auth dan terapkan RLS per merchant pada tabel serta view yang relevan.
+- Tes logika merchant: `node --test tests/merchant-scope.test.cjs`.
+
+## Stok per merchant
+
+- Terapkan `supabase/migrations/20261207_merchant_stock.sql` setelah skema Seblak POS. Migrasi menyalin stok lama ke merchant utama dan tidak menyalin saldonya ke merchant lain.
+- Kasir mengelola stok merchant sendiri. Owner memilih merchant lewat halaman Stok. Pilihan Tersedia menjual tanpa batas jumlah, Menipis menetapkan sisa, dan Habis menghentikan penjualan. Add-on mempunyai pilihan Tersedia dan Habis.
+- Saat stok per merchant aktif, POS memerlukan koneksi untuk mengesahkan stok ketika menyimpan pesanan baru atau menambah item. Pemeriksaan dan pengurangan stok berjalan dalam satu transaksi database. Self Order pelanggan belum diaktifkan.
+- Pesanan lama yang tertunda sebelum migrasi masih memakai jalur stok lama. Selesaikan antrean tersebut sebelum menerapkan migrasi agar saldo awal merchant utama sesuai dengan kondisi terbaru.

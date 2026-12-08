@@ -338,9 +338,10 @@ function renderStaffAccessPicker(member, draft = {}, inputName = "staffAccess", 
       <article class="staff-access-row">
         <div class="staff-access-chips">
           ${ACCESS_VIEW_OPTIONS.map(option => {
-            const checked = access.has(option.id);
+            const required = inputName === "merchantAccess" && ["orders", "stock"].includes(option.id);
+            const checked = required || access.has(option.id);
             return `
-              <button class="staff-access-chip ${checked ? "active" : ""}" type="button" aria-pressed="${checked ? "true" : "false"}" onclick="toggleStaffAccessChip(this)">
+              <button class="staff-access-chip ${checked ? "active" : ""}" type="button" aria-pressed="${checked ? "true" : "false"}" ${required ? "disabled" : ""} onclick="toggleStaffAccessChip(this)">
                 <span>${escapeHtml(option.label)}</span>
               </button>
               <input type="hidden" name="${inputName}" value="${escapeHtml(option.id)}" ${checked ? "" : "disabled"} />
