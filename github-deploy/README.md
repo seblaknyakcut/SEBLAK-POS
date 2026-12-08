@@ -50,12 +50,13 @@ Supabase:
 
 ## Self Order pelanggan
 
-- Buka `self-order.html?merchant=KODE_MERCHANT`. Tambahkan `&meja=A-1` untuk mengisi nomor meja dari tautan.
+- Halaman pelanggan menggunakan antarmuka dan alur Pizzain. Buka `pesan/?merchant=KODE_MERCHANT` untuk memilih layanan atau `order/?merchant=KODE_MERCHANT&table=A-1` untuk QR meja.
+- Tautan lama `self-order.html?merchant=KODE_MERCHANT` tetap membuka Self Order.
 - Menu menampilkan produk aktif di POS dengan harga katalog dan ketersediaan stok masing-masing merchant. Kasir harus membuka sesi merchant sebelum pelanggan bisa mengirim pesanan.
-- Pelanggan membayar di kasir. Pesanan masuk ke daftar Pesanan merchant yang dipilih dengan status Pesanan Baru dan Belum dibayar.
-- Terapkan `supabase/migrations/20261208_merchant_self_order.sql` setelah migrasi stok per merchant. Supabase memeriksa harga dan ketersediaan serta menyimpan pesanan dan perubahan stok dalam satu transaksi.
+- Pelanggan makan di tempat atau memilih pengambilan segera maupun terjadwal. Pelanggan membayar di outlet. Pesanan masuk ke daftar Pesanan merchant terkait.
+- Terapkan `supabase/migrations/20261208_merchant_self_order.sql` dan `supabase/migrations/20261208152000_merchant_customer_checkout.sql` setelah migrasi stok per merchant. Supabase memeriksa harga dan menyimpan pesanan serta perubahan stok dalam satu transaksi.
 
 ## Delivery pelanggan
 
-- Buka `self-order.html?merchant=KODE_MERCHANT&layanan=delivery` untuk melihat menu Delivery dan menyiapkan keranjang.
+- Buka `delivery/?merchant=KODE_MERCHANT` untuk melihat menu Delivery dan menyiapkan keranjang mengikuti alur Pizzain.
 - Checkout Delivery belum dibuka.

@@ -1,62 +1,15 @@
 <!doctype html>
 <html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Self Order | Seblak Nyak Cut</title>
-  <link rel="icon" href="assets/app-logo.png">
-  <link rel="stylesheet" href="styles/13-self-order.css?v=1">
-  <script defer src="pages/self-order.js?v=2"></script>
-</head>
-<body>
-  <header class="brand">
-    <div class="shell brand-inner">
-      <img src="assets/app-logo.png" alt="" width="72" height="72">
-      <div><p>Seblak Nyak Cut</p><h1 id="merchant">Self Order</h1></div>
-    </div>
-  </header>
-  <main class="shell layout">
-    <section aria-labelledby="menu-heading">
-      <div class="menu-header">
-        <h2 id="menu-heading">Menu</h2>
-        <div id="filters" class="filters" hidden>
-          <label>Nama menu<input id="search" type="search" placeholder="Cari produk"></label>
-          <label>Kategori<select id="category"><option value="">Semua kategori</option></select></label>
-        </div>
-      </div>
-      <p id="status" role="status">Memuat menu…</p>
-      <button id="reload" type="button" class="secondary" hidden>Muat ulang menu</button>
-      <div id="menu"></div>
-    </section>
-    <section id="checkout" class="checkout" aria-labelledby="cart-heading" tabindex="-1">
-      <h2 id="cart-heading">Keranjang</h2>
-      <p id="delivery-notice" hidden>Checkout Delivery belum dibuka.</p>
-      <div id="cart"></div>
-      <form id="order" hidden>
-        <div class="customer">
-          <label>Nama<input name="customer" required maxlength="80" autocomplete="given-name"></label>
-          <label>Nomor meja<input name="table" required maxlength="30"></label>
-        </div>
-        <label>Catatan<textarea name="note" rows="2" maxlength="300"></textarea></label>
-        <p>Bayar di kasir setelah pesanan dikirim.</p>
-        <button type="submit">Kirim pesanan</button>
-      </form>
-      <p id="feedback" role="status"></p>
-      <button id="retry" type="button" hidden>Coba kirim lagi</button>
-      <div id="receipt" hidden></div>
-    </section>
-  </main>
-  <a id="cart-link" href="#checkout" class="cart-link" hidden></a>
-  <dialog id="item-dialog" aria-labelledby="item-name">
-    <form id="item-form">
-      <h2 id="item-name"></h2>
-      <div id="item-options"></div>
-      <label>Jumlah<input name="qty" type="number" min="1" max="20" value="1" required></label>
-      <div class="dialog-actions">
-        <button id="close-dialog" type="button" class="secondary">Batal</button>
-        <button type="submit">Tambah ke keranjang</button>
-      </div>
-    </form>
-  </dialog>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Membuka Self Order</title>
+<p>Membuka Self Order…</p>
+<script>
+  const params = new URLSearchParams(location.search);
+  const delivery = params.get("layanan") === "delivery";
+  const target = new URL(delivery ? "./delivery/" : "./order/", location.href);
+  target.search = params.toString();
+  if (!delivery && !params.has("meja") && !params.has("table")) target.searchParams.set("table", "A-1");
+  location.replace(target.href);
+</script>
 </html>

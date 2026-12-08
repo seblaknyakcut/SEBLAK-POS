@@ -1,0 +1,1062 @@
+@font-face {
+  font-family: "Fresin Nunito";
+  src: url("fonts/nunito-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fresin Display";
+  src: url("fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.self-order-app.fresin-gateway {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: 0;
+  background: #f8f9ff;
+}
+
+html.fresin-gateway-open { height: 100vh; height: 100dvh; min-height: 0; }
+html.fresin-gateway-open body { height: 100%; min-height: 0; }
+html.fresin-gateway-open .app-shell.view-selforder,
+html.fresin-gateway-open .app-shell.view-selforder .content,
+html.fresin-gateway-open .view-selforder .page { min-height: 0; }
+.fresin-gateway .self-order-table { display: none; }
+.fresin-gateway .self-order-topbar { flex: none; grid-template-columns: 44px minmax(0, 1fr) auto; }
+.fresin-gateway .self-order-icon-btn.has-photo { border-radius: 50%; overflow: hidden; }
+.fresin-gateway .self-order-icon-btn.has-photo img { border-radius: 50%; }
+.fresin-gateway-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(7px, 1.5dvh, 14px); padding: clamp(11px, 2.2dvh, 20px) 18px clamp(9px, 1.8dvh, 16px); }
+.fresin-gateway-main * { box-sizing: border-box; }
+
+.fresin-gateway-hero {
+  --gateway-mark-size: clamp(144px, 42vw, 190px);
+  --gateway-orbit-size: 300px;
+  --gateway-mark-inset: 30px;
+  --gateway-mark-y: 65%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  flex: 1.05 1 150px;
+  min-height: 130px;
+  max-height: 230px;
+  padding: clamp(17px, 2.7dvh, 25px) 24px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 26px;
+  background: #08478f;
+  color: #fff;
+  box-shadow: 0 20px 38px rgba(6, 51, 113, .25), 0 5px 12px rgba(6, 51, 113, .14);
+}
+
+.fresin-gateway-orbit {
+  position: absolute;
+  z-index: -1;
+  top: var(--gateway-mark-y);
+  left: calc(100% - var(--gateway-mark-inset));
+  width: var(--gateway-orbit-size);
+  height: var(--gateway-orbit-size);
+  transform: translate(-50%, -50%);
+  border: 30px solid rgba(255, 255, 255, .045);
+  border-radius: 50%;
+  background: rgba(79, 149, 226, .035);
+  box-shadow: 0 0 0 26px rgba(255, 255, 255, .025), 0 0 0 58px rgba(255, 255, 255, .014);
+}
+
+.fresin-gateway-eyebrow { flex: none; display: flex; align-items: center; gap: 7px; margin-top: clamp(12px, 2.6dvh, 20px); color: #fff3e8; font-size: 14px; letter-spacing: .3px; font-weight: 600; }
+.fresin-gateway-hero h1 { flex: none; position: relative; z-index: 1; margin: clamp(10px, 1.9dvh, 18px) 0 1px; color: #fff; font-family: "Fresin Nunito", ui-rounded, system-ui, sans-serif; font-size: clamp(36px, 10vw, 46px); line-height: 1.05; letter-spacing: -1.7px; font-weight: 900; text-shadow: 0 3px 0 rgba(0, 30, 79, .15); animation: fresinGatewayTitle 5.2s ease-in-out infinite; }
+.fresin-gateway-app-word { color: #fff1d8; }
+.fresin-gateway-description { flex: none; position: relative; z-index: 1; max-width: 100%; color: #ffe5dd; font-size: 11px; line-height: 1.35; letter-spacing: 0; white-space: nowrap; }
+.fresin-gateway-description strong { color: #fff2e9; font-weight: 650; }
+.fresin-gateway-hero p { flex: none; position: relative; z-index: 1; display: block; margin: auto 0 0; max-width: calc(100% - 82px); padding: 0; border: 0; background: transparent; color: #fff; font-family: inherit; font-size: 17px; font-style: normal; line-height: 1.45; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; text-shadow: 0 2px 6px rgba(0, 20, 60, .2); }
+.fresin-gateway-hero-tagline>span { display: inline-block; }
+.fresin-gateway-tagline-easy { animation: fresinGatewayFloat 3.8s ease-in-out infinite; }
+.fresin-gateway-hero-tagline>.fresin-gateway-tagline-fast { padding-bottom: 2px; border-bottom: 2px solid rgba(255, 241, 216, .55); color: #fff1d8; font-weight: 800; animation: fresinGatewayFloatDown 3.8s ease-in-out infinite; }
+.fresin-gateway-stamp { position: absolute; top: var(--gateway-mark-y); left: calc(100% - var(--gateway-mark-inset)); width: var(--gateway-mark-size); height: var(--gateway-mark-size); transform: translate(-50%, -50%); display: grid; place-items: center; padding: 8px; border: 1px solid rgba(255, 241, 216, .9); border-radius: 50%; background: #fff1d8; color: #19599f; box-shadow: 0 10px 25px rgba(0, 25, 70, .2), 0 0 0 7px rgba(255,255,255,.055); }
+.fresin-gateway-stamp { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+.fresin-gateway-stamp::before { content: ""; position: absolute; z-index: -1; inset: 14% -20px -30px; border-radius: 50%; background: radial-gradient(ellipse at 35% 70%, rgba(255, 229, 180, .75), rgba(142, 197, 255, .32) 42%, transparent 72%); filter: blur(10px); opacity: .4; pointer-events: none; animation: fresinGatewayHalo 5s ease-in-out infinite; }
+.fresin-gateway-stamp img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; border-radius: 50%; object-fit: contain; }
+.fresin-gateway-brand-fallback { display: grid; place-items: center; width: 100%; height: 100%; padding-right: 4px; border-radius: 50%; background: #075ab9; color: #fff; font: italic 800 46px/1 Georgia,serif; }
+.fresin-gateway-spark { position: absolute; color: #ffcf82; pointer-events: none; transform-origin: center; animation: fresinGatewayTwinkle 4.6s ease-in-out infinite; }
+.fresin-gateway-spark.star-one { top: 8px; right: 12px; font-size: 29px; }
+.fresin-gateway-spark.star-two { bottom: 45px; right: 41%; font-size: 16px; animation-delay: -1.4s; }
+.fresin-gateway-spark.star-four { top: 13px; left: 60%; font-size: 14px; animation-delay: -2.8s; }
+.fresin-gateway-order-card { flex: 1.2 1 255px; min-height: 252px; max-height: 330px; display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid #a8c6e9; border-radius: 26px; background: linear-gradient(150deg, #c7ddf8 0%, #dfebfa 72%, #f4e8d7 100%); box-shadow: 0 14px 30px rgba(29, 58, 102, .15), 0 3px 8px rgba(29, 58, 102, .06), inset 0 1px 0 rgba(255,255,255,.9); }
+.fresin-gateway-heading { flex: none; margin: -12px -12px 0; padding: 11px 14px; border-bottom: 1px solid #adc7e6; border-radius: 25px 25px 0 0; background: #c5dbf4; box-shadow: inset 0 1px 0 rgba(255,255,255,.9); }
+.fresin-gateway-heading h2 { margin: 0; padding: 0; color: #245887; font-size: 18px; line-height: 1.25; text-align: center; letter-spacing: -.5px; font-weight: 850; }
+.fresin-gateway-choices { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fresin-gateway-order-card .fresin-gateway-choice { border-radius: 18px; box-shadow: 0 5px 12px rgba(29, 58, 102, .055), inset 0 1px 0 rgba(255,255,255,.8); }
+.fresin-gateway-choice { position: relative; width: 100%; min-height: 0; display: flex; align-items: center; gap: 14px; padding: clamp(10px, 1.7dvh, 17px) 18px; border: 1px solid #dde6f2; border-radius: 23px; background: linear-gradient(120deg, #fff 65%, #f7faff 100%); color: #1e3043; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 15px 29px rgba(29, 58, 102, .11), 0 4px 9px rgba(29, 58, 102, .045), inset 0 1px 0 #fff; transition: transform .16s, box-shadow .16s, border-color .16s; }
+.fresin-gateway-choice:hover { transform: translateY(-2px); border-color: #9dbde7; background: #fff; color: #1e3043; box-shadow: 0 20px 34px rgba(29, 58, 102, .15), 0 6px 12px rgba(29, 58, 102, .07); }
+.fresin-gateway-choice.pickup { border-color: #b9d0f0; background: #dceaff; }
+.fresin-gateway-choice.delivery { border-color: #eedbc0; background: #fff2e1; }
+.fresin-gateway-choice.pickup:hover { border-color: #a6c4ec; background: #d3e4ff; }
+.fresin-gateway-choice.delivery:hover { border-color: #e5cba3; background: #ffecd3; }
+.fresin-gateway-choice:active { transform: translateY(0); }
+.fresin-gateway-choice:focus-visible,.fresin-gateway-footer button:focus-visible,.fresin-service-strip button:focus-visible { outline: 3px solid #f4b552; outline-offset: 4px; }
+.fresin-gateway-choice-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.9); border-radius: 18px; background: rgba(255,255,255,.76); color: #3767a4; box-shadow: 0 3px 8px rgba(43, 82, 136, .05), inset 0 1px 0 rgba(255, 255, 255, .85); }
+.fresin-gateway-choice-icon svg { width: 31px; height: 31px; }
+.fresin-gateway-choice.delivery .fresin-gateway-choice-icon { border-color: #fff8ed; background: rgba(255,255,255,.76); color: #b17a3b; }
+.fresin-gateway-choice-copy { flex: 1; min-width: 0; }
+.fresin-gateway-choice-copy>strong { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -.55px; font-weight: 800; }
+.fresin-gateway-choice-copy>span { display: block; margin-top: 6px; color: #667990; font-size: 12px; line-height: 1.5; font-weight: 500; }
+.fresin-gateway-choice-arrow { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.78); color: #075ab9; flex: none; }
+.fresin-gateway-choice-arrow svg { width: 17px; height: 17px; }
+.fresin-gateway-footer { flex: none; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 6px; border-top: 1px solid #e1e7f0; }
+.fresin-gateway-footer>span { display: flex; align-items: center; gap: 5px; min-width: 0; color: #7b899d; font-size: 11px; }
+.fresin-gateway-footer svg { width: 14px; height: 14px; flex: none; }
+.fresin-gateway-footer button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 5px 0 5px 8px; border: 0; background: transparent; color: #9f0a1d; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.fresin-gateway-support { width: 100%; max-width: 540px; margin: 0 auto; padding: 0 18px 18px; border: 0; background: transparent; box-shadow: none; scroll-margin-top: 16px; }
+.fresin-gateway-support[hidden] { display: none; }
+.fresin-gateway-support>.customer-home-support { margin: 0; }
+.fresin-gateway-support:focus { outline: none; }
+.fresin-service-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+.fresin-service-strip>span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #d9e6f8; border-radius: 12px; background: #edf4ff; color: #24578f; font-size: 12px; font-weight: 750; }
+.fresin-service-strip svg { width: 18px; height: 18px; }
+.fresin-service-strip button { min-height: 44px; border: 0; padding: 6px; background: transparent; color: #075ab9; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 380px) {
+  .fresin-gateway-main { padding-inline: 15px; }
+  .fresin-gateway-hero { padding-inline: 20px; }
+  .fresin-gateway-hero p { font-size: 16px; }
+  .fresin-gateway-order-card { padding: 10px; gap: 10px; }
+  .fresin-gateway-heading { margin: -10px -10px 0; padding: 10px 12px; }
+  .fresin-gateway-heading h2 { font-size: 16px; }
+  .fresin-gateway-choice { gap: 9px; padding: 8px 11px; }
+  .fresin-gateway-choice-icon { width: 42px; height: 42px; border-radius: 14px; }
+  .fresin-gateway-choice-icon svg { width: 27px; height: 27px; }
+  .fresin-gateway-choice-arrow { width: 22px; height: 22px; }
+  .fresin-gateway-choice-copy>strong { font-size: 17px; }
+  .fresin-gateway-choice-copy>span { font-size: 10.5px; line-height: 1.4; margin-top: 4px; }
+}
+
+@media (max-height: 680px) {
+  .fresin-gateway-main { gap: 7px; }
+  .fresin-gateway-hero { min-height: 174px; padding-block: 15px; }
+  .fresin-gateway-order-card { min-height: 232px; }
+  .fresin-gateway-hero h1 { font-size: 38px; margin-top: 9px; margin-bottom: 0; }
+  .fresin-gateway-hero p { font-size: 16px; line-height: 1.35; }
+  .fresin-gateway-stamp { padding: 7px; }
+  .fresin-gateway-brand-fallback { font-size: 39px; }
+}
+
+@media (max-height: 680px) and (max-width: 350px) {
+  .fresin-gateway-hero h1 { font-size: 34px; }
+  .fresin-gateway-description { font-size: 10px; }
+  .fresin-gateway-hero p { font-size: 15px; }
+  .fresin-gateway-stamp { padding: 6px; }
+  .fresin-gateway-choice { padding-block: 8px; }
+}
+
+@media (max-width: 330px) {
+  .fresin-gateway-hero p { font-size: 14px; }
+}
+
+@media (max-height: 520px) and (max-width: 499px) {
+  .fresin-gateway-main { gap: 6px; padding-block: 10px; }
+  .fresin-gateway-hero { min-height: 102px; padding-block: 12px; }
+  .fresin-gateway-hero h1 { font-size: 32px; margin-top: 7px; margin-bottom: 0; }
+  .fresin-gateway-hero p { font-size: 12px; }
+  .fresin-gateway-order-card { min-height: 212px; }
+  .fresin-gateway-choices { gap: 8px; }
+  .fresin-gateway-choice { padding-block: 9px; }
+  .fresin-gateway-choice-icon { width: 44px; height: 44px; border-radius: 14px; }
+  .fresin-gateway-choice-icon svg { width: 27px; height: 27px; }
+}
+
+@media (max-height: 480px) and (min-width: 500px) {
+  .fresin-gateway-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 13px; padding-block: 10px; }
+  .fresin-gateway-hero { --gateway-mark-size: 132px; --gateway-orbit-size: 240px; --gateway-mark-inset: 6px; --gateway-mark-y: 76%; grid-column: 1; grid-row: 1 / 3; min-height: 0; max-height: none; padding: 17px; }
+  .fresin-gateway-order-card { grid-column: 2; grid-row: 1 / 3; min-height: 0; max-height: none; padding: 10px; gap: 8px; border-radius: 22px; }
+  .fresin-gateway-heading { margin: -10px -10px 0; padding: 9px 10px; border-radius: 21px 21px 0 0; }
+  .fresin-gateway-hero h1 { font-size: 30px; }
+  .fresin-gateway-eyebrow { font-size: 10px; letter-spacing: .3px; }
+  .fresin-gateway-description { font-size: 9px; }
+  .fresin-gateway-hero p { max-width: none; font-size: 11px; }
+  .fresin-gateway-spark.star-one { top: 7px; bottom: auto; left: auto; right: 10px; font-size: 23px; }
+  .fresin-gateway-spark.star-two { top: 55%; bottom: auto; left: 26px; right: auto; }
+  .fresin-gateway-heading h2 { font-size: 14px; }
+  .fresin-gateway-heading>span { display: none; }
+  .fresin-gateway-choices { gap: 8px; }
+  .fresin-gateway-choice { padding: 10px; gap: 9px; border-radius: 18px; }
+  .fresin-gateway-choice-icon { width: 42px; height: 42px; border-radius: 14px; }
+  .fresin-gateway-choice-icon svg { width: 26px; height: 26px; }
+  .fresin-gateway-choice-copy>strong { font-size: 16px; }
+  .fresin-gateway-choice-copy>span { font-size: 10px; margin-top: 4px; }
+  .fresin-gateway-choice-arrow { width: 18px; }
+  .fresin-gateway-footer { grid-column: 1 / -1; grid-row: 3; padding-top: 4px; }
+}
+
+@keyframes fresinGatewayTwinkle {
+  0%, 100% { opacity: .75; transform: translateY(0) rotate(-5deg) scale(.94); }
+  50% { opacity: 1; transform: translateY(-3px) rotate(6deg) scale(1.1); }
+}
+
+@keyframes fresinGatewayFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes fresinGatewayFloatDown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes fresinGatewayTitle {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(2px, -3px); }
+}
+
+@keyframes fresinGatewayHalo {
+  0%, 100% { opacity: .28; transform: translateY(0) scale(.96); }
+  50% { opacity: .65; transform: translateY(2px) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresin-gateway-choice { transition: none; }
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-spark,
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-hero h1,
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-hero-tagline>span { animation: none; transform: none; }
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-stamp::before { animation: none; transform: none; }
+}
+
+.fresin-gateway-support-button { justify-self: end; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 16px 16px 16px 0; background: #0059b0; color: #fff; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 12px rgba(7,90,185,.12); }
+.fresin-gateway-table .fresin-gateway-hero { flex: .8 1 170px; min-height: 150px; padding-block: 12px; }
+.fresin-gateway-table .fresin-gateway-eyebrow { margin-top: 4px; }
+
+.fresin-gateway-table-marker { flex: none; position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 9px; align-self: flex-start; margin-top: auto; padding: 5px 6px 5px 5px; border: 1px solid rgba(255,241,216,.6); border-radius: 14px; background: #fff5e4; color: #275787; font-size: 12px; line-height: 1.3; box-shadow: 0 6px 16px rgba(0,24,63,.18), inset 0 1px 0 #fff; }
+.fresin-gateway-table-seat { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #e8d9bf; border-radius: 9px; background: #fffaf2; }
+.fresin-gateway-table-marker svg { width: 18px; height: 18px; }
+.fresin-gateway-table-marker strong { padding: 5px 9px; border-radius: 9px; background: #18578f; color: #fff5df; font-size: 16px; letter-spacing: .2px; font-weight: 800; }
+.fresin-gateway-table .fresin-gateway-table-card { flex: 1.5 1 300px; min-height: 0; max-height: 360px; padding: 0; gap: 0; border: 0; background: transparent; box-shadow: none; }
+.fresin-gateway-table-choices { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0,1.05fr) auto minmax(0,1fr); gap: 8px; }
+.fresin-gateway-secondary-heading { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 5px; color: #39618d; font-size: 12px; line-height: 1.4; font-weight: 750; letter-spacing: .15px; text-align: center; }
+.fresin-gateway-secondary-heading::before,.fresin-gateway-secondary-heading::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg,transparent,#c3d4e9); }
+.fresin-gateway-secondary-heading::after { transform: rotate(180deg); }
+.fresin-gateway-secondary-choices { min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.fresin-gateway-table .fresin-gateway-choice.dinein { display: grid; grid-template-columns: 50px minmax(0,1fr); grid-template-rows: 1fr auto; align-items: center; padding: 14px; gap: 10px 13px; border-color: #9abce5; background: radial-gradient(ellipse at 100% 0%,#dceaff 0%,transparent 62%),linear-gradient(120deg,#fffaf0,#f5f9ff); color: #174f88; border-radius: 22px; box-shadow: 0 12px 26px rgba(13,64,123,.19),0 3px 8px rgba(13,64,123,.06), inset 0 3px 0 #fff, inset 0 -3px 0 #c4daf5; }
+.fresin-gateway-table .fresin-gateway-choice.dinein:hover { border-color: #7fa9d8; background: linear-gradient(120deg,#fffaf0,#e7f1ff); color: #174f88; }
+.fresin-gateway-table .dinein .fresin-gateway-choice-icon { width: 50px; height: 50px; border-radius: 17px; background: #fff3e8; color: #245f9e; border-color: #c3d9f4; box-shadow: inset 0 1px 0 #fff,0 4px 10px rgba(36,95,158,.08); }
+.fresin-gateway-table .dinein .fresin-gateway-choice-icon svg { width: 29px; height: 29px; }
+.fresin-gateway-table .dinein .fresin-gateway-choice-copy>strong { font-size: 25px; color: #163e6a; letter-spacing: -.7px; }
+.fresin-gateway-table .dinein .fresin-gateway-choice-copy>span { margin-top: 4px; font-size: 11px; line-height: 1.35; color: #5b7694; }
+.fresin-gateway-table .dinein>.fresin-gateway-dinein-action { grid-column: 1 / -1; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 36px; padding: 8px 14px; border: 1px solid #1e5f9e; border-radius: 11px; background: #174f88 linear-gradient(110deg,#1971c3,#164c87); color: #fff; font-size: 13px; font-weight: 800; line-height: 1.2; box-shadow: 0 5px 12px rgba(23,79,136,.25),inset 0 1px 0 rgba(255,255,255,.3); animation: fresinGatewayInvite 5.6s ease-in-out infinite; }
+.fresin-gateway-dinein-action svg { width: 17px; height: 17px; animation: fresinGatewayArrowInvite 5.6s ease-in-out infinite; }
+.fresin-gateway-dinein-action::after { content: ""; position: absolute; z-index: -1; inset: -40% auto -40% 0; width: 28%; background: linear-gradient(90deg,transparent,rgba(255,255,255,.23),transparent); transform: translateX(-160%) skewX(-20deg); pointer-events: none; animation: fresinGatewayMenuShine 5.6s ease-in-out infinite; }
+@keyframes fresinGatewayInvite {
+  0%, 12%, 60%, 100% { box-shadow: 0 5px 12px rgba(23,79,136,.25),0 0 0 0 rgba(44,128,214,0),inset 0 1px 0 rgba(255,255,255,.3); }
+  32% { box-shadow: 0 7px 16px rgba(23,79,136,.33),0 0 0 4px rgba(44,128,214,.13),inset 0 1px 0 rgba(255,255,255,.3); }
+}
+@keyframes fresinGatewayArrowInvite {
+  0%, 18%, 50%, 100% { transform: translate(0,0); }
+  29%, 41% { transform: translate(3px,-3px); }
+  35% { transform: translate(0,0); }
+}
+@keyframes fresinGatewayMenuShine {
+  0%, 15% { transform: translateX(-160%) skewX(-20deg); }
+  46%, 100% { transform: translateX(470%) skewX(-20deg); }
+}
+.fresin-gateway-table .fresin-gateway-small-choice { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 11px; border-radius: 18px; box-shadow: 0 6px 14px rgba(29,58,102,.07), inset 0 1px 0 #fff; }
+.fresin-gateway-table .fresin-gateway-small-choice.pickup { background: linear-gradient(145deg,#e2edff,#d1e3fa); border-color: #b8d0ee; }
+.fresin-gateway-table .fresin-gateway-small-choice.delivery { background: linear-gradient(145deg,#fff5e4,#f7e5ca); border-color: #e7cda9; }
+.fresin-gateway-table .fresin-gateway-small-choice.pickup:hover { background: #d4e5fc; border-color: #92b8e4; }
+.fresin-gateway-table .fresin-gateway-small-choice.delivery:hover { background: #f9e8cf; border-color: #d9b886; }
+.fresin-gateway-small-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 7px; }
+.fresin-gateway-small-top>.fresin-gateway-choice-icon { width: 40px; height: 40px; border-radius: 13px; background: #fff; box-shadow: 0 3px 7px rgba(29,58,102,.06); }
+.fresin-gateway-small-top .fresin-gateway-choice-icon svg { width: 28px; height: 28px; }
+.fresin-gateway-small-top>svg { display: block; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: rgba(255,255,255,.7); color: #3767a4; }
+.fresin-gateway-table .fresin-gateway-small-choice>strong { display: block; font-size: 13px; color: #234a76; font-weight: 800; line-height: 1.3; letter-spacing: -.3px; }
+.fresin-gateway-table .fresin-gateway-small-choice.delivery>strong { color: #70502b; }
+.fresin-gateway-table .fresin-gateway-small-choice>span:last-child { display: block; margin-top: 5px; color: #526f90; font-size: 10.5px; line-height: 1.35; }
+.fresin-gateway-table .fresin-gateway-small-choice.delivery>span:last-child { color: #7a6449; }
+.fresin-gateway-table-support { padding: 14px; border: 1px solid #edbeb7; border-radius: 12px; background: #fff0ec; color: #611a20; box-shadow: 0 8px 18px rgba(92,33,48,.08); }
+.fresin-gateway-support-head { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 9px; margin-bottom: 10px; border-radius: 7px; background: #f9d7d0; }
+.fresin-gateway-support-logo { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border: 1px solid #edbeb7; border-radius: 10px; background: #fff; color: #9f0a1d; }
+.fresin-gateway-support-logo img { width: 100%; height: 100%; object-fit: contain; }
+.fresin-gateway-support-logo svg { width: 21px; height: 21px; }
+.fresin-gateway-support-head strong { color: #9f0a1d; font-size: 14px; }
+.fresin-gateway-support-head p { margin: 2px 0 0; color: #754a46; font-size: 12px; }
+.fresin-gateway-table-support dl { margin: 0; display: grid; gap: 9px; font-size: 12px; }
+.fresin-gateway-table-support dl>div { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 8px; }
+.fresin-gateway-table-support dt { color: #754a46; }
+.fresin-gateway-table-support dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+.fresin-gateway-table-support a { color: #9f0a1d; text-underline-offset: 2px; }
+@media (max-width:350px) {
+  .fresin-gateway-table .dinein .fresin-gateway-choice-copy>strong { font-size: 22px; }
+  .fresin-gateway-table .fresin-gateway-choice.dinein { padding: 10px 12px; gap: 7px 10px; }
+  .fresin-gateway-table .fresin-gateway-small-choice { padding: 9px; }
+  .fresin-gateway-table .fresin-gateway-small-choice>strong { font-size: 12px; }
+  .fresin-gateway-table .fresin-gateway-small-choice>span:last-child { margin-top: 4px; font-size: 10px; line-height: 1.3; }
+  .fresin-gateway-small-top { margin-bottom: 5px; }
+  .fresin-gateway-small-top>.fresin-gateway-choice-icon { width: 35px; height: 35px; border-radius: 11px; }
+}
+@media (max-height:680px) {
+  .fresin-gateway-table .fresin-gateway-hero { max-height: 180px; }
+}
+@media (max-height:680px) and (max-width:350px) {
+  .fresin-gateway-table .dinein .fresin-gateway-choice-icon { width: 42px; height: 42px; }
+}
+@media (max-height:480px) and (min-width:500px) {
+  .fresin-gateway-table .fresin-gateway-hero { min-height: 0; max-height: none; }
+  .fresin-gateway-table .fresin-gateway-table-choices { grid-template-rows: minmax(0,1fr) auto minmax(0,1fr); gap: 6px; }
+  .fresin-gateway-table .fresin-gateway-choice.dinein { grid-template-columns: 34px minmax(0,1fr); padding: 8px; gap: 6px 8px; }
+  .fresin-gateway-table .dinein .fresin-gateway-choice-icon { width: 34px; height: 34px; border-radius: 11px; }
+  .fresin-gateway-table .dinein .fresin-gateway-choice-copy>strong { font-size: 19px; }
+  .fresin-gateway-table .dinein .fresin-gateway-choice-copy>span { font-size: 9px; }
+  .fresin-gateway-table .dinein>.fresin-gateway-dinein-action { min-height: 26px; padding: 4px 8px; font-size: 11px; }
+  .fresin-gateway-table .fresin-gateway-small-choice { padding: 7px 8px; }
+  .fresin-gateway-table .fresin-gateway-small-choice>strong { font-size: 11px; }
+  .fresin-gateway-table .fresin-gateway-small-choice>span:last-child { margin-top: 4px; font-size: 9px; line-height: 1.3; }
+  .fresin-gateway-small-top { margin-bottom: 4px; }
+  .fresin-gateway-small-top>.fresin-gateway-choice-icon { width: 28px; height: 28px; border-radius: 9px; }
+  .fresin-gateway-small-top .fresin-gateway-choice-icon svg { width: 20px; height: 20px; }
+  .fresin-gateway-table-marker { gap: 6px; font-size: 10px; padding: 3px; }
+  .fresin-gateway-table-seat { width: 23px; height: 23px; }
+  .fresin-gateway-table-marker strong { font-size: 13px; padding: 4px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-dinein-action,
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-dinein-action svg,
+  .fresin-gateway:not([data-motion="on"]) .fresin-gateway-dinein-action::after { animation: none; }
+}
+
+
+/* Shared animated service artwork: used by home and table gateways. */
+.fresin-gateway .fresin-service-art { --service-art-size: 64px; position: relative; display: block; overflow: hidden; width: var(--service-art-size); height: var(--service-art-size); border-radius: 20px; border: 1px solid #f5faff; background: linear-gradient(145deg,#fff,#eaf2ff); color: #3266a5; box-shadow: 0 5px 12px rgba(43,82,136,.1),inset 0 1px 0 #fff; }
+.fresin-gateway .delivery .fresin-service-art { border-color: #fffaf1; background: linear-gradient(145deg,#fffefd,#ffedcf); color: #aa6c2b; box-shadow: 0 5px 12px rgba(155,100,37,.12),inset 0 1px 0 #fff; }
+.fresin-service-art-frame { position: absolute; inset: 0; display: grid; place-items: center; animation: fresinServiceFirst 8s ease-in-out infinite; }
+.fresin-service-art-frame.is-second { opacity: 0; animation-name: fresinServiceSecond; }
+.fresin-gateway .fresin-service-art .fresin-service-art-frame svg { width: 66%; height: 66%; }
+.fresin-gateway-table .fresin-service-art { --service-art-size: 46px; border-radius: 14px; }
+@keyframes fresinServiceFirst {
+  0%, 4%, 32%, 100% { opacity: 1; transform: translate(0,0); }
+  15% { opacity: 1; transform: translate(0,-3px) rotate(-3deg); }
+  24% { opacity: 1; transform: translate(0,1px) rotate(2deg); }
+  42%, 86% { opacity: 0; transform: translate(95%,0); }
+  87%, 92% { opacity: 0; transform: translate(-95%,0); }
+}
+@keyframes fresinServiceSecond {
+  0%, 32% { opacity: 0; transform: translate(-95%,0); }
+  44%, 50%, 78% { opacity: 1; transform: translate(0,0); }
+  61% { opacity: 1; transform: translate(0,-3px) rotate(2deg); }
+  70% { opacity: 1; transform: translate(0,1px) rotate(-2deg); }
+  90%, 100% { opacity: 0; transform: translate(95%,0); }
+}
+.fresin-gateway-table .fresin-gateway-choice.dinein { grid-template-columns: 104px minmax(0,1fr); background: radial-gradient(ellipse at 100% 0%,#cde1ff 0%,transparent 65%),linear-gradient(120deg,#fff0d7,#e4efff); border-color: #a3bfe2; }
+.fresin-gateway-table .fresin-gateway-choice.dinein:hover { background: radial-gradient(ellipse at 100% 0%,#c2dbff 0%,transparent 65%),linear-gradient(120deg,#ffe9c4,#dceaff); }
+.fresin-gateway-table .dinein .fresin-dinein-table-art { display: flex; align-items: center; justify-content: center; gap: 7px; width: 104px; height: 52px; border-radius: 16px; padding: 7px; background: #fff7e9; border-color: #e6d5b8; color: #245f9e; }
+.fresin-gateway-table .dinein .fresin-dinein-table-art svg { flex: none; width: 30px; height: 30px; overflow: visible; }
+.fresin-dinein-table-art strong { font-family: "Fresin Nunito",ui-rounded,system-ui,sans-serif; font-size: 20px; font-weight: 900; line-height: 1; letter-spacing: -.4px; white-space: nowrap; }
+.fresin-utensil-fork,.fresin-utensil-knife { transform-origin: 12px 12px; }
+.dinein .fresin-utensil-fork { animation: fresinForkSlide 6s ease-in-out infinite; }
+.dinein .fresin-utensil-knife { animation: fresinKnifeSlide 6s ease-in-out infinite; }
+@keyframes fresinForkSlide {
+  0%, 15%, 85%, 100% { transform: translate(0,0) rotate(0); }
+  40% { transform: translate(-2px,2px) rotate(-8deg); }
+  65% { transform: translate(2px,-2px) rotate(5deg); }
+}
+@keyframes fresinKnifeSlide {
+  0%, 15%, 85%, 100% { transform: translate(0,0) rotate(0); }
+  40% { transform: translate(2px,2px) rotate(8deg); }
+  65% { transform: translate(-2px,-2px) rotate(-5deg); }
+}
+.fresin-service-strip { padding: 8px; gap: 8px; border: 1px solid #c6d9f1; border-radius: 18px; background: linear-gradient(110deg,#edf5ff,#fffaf0); box-shadow: 0 5px 13px rgba(29,58,102,.06),inset 0 1px 0 #fff; }
+.fresin-service-strip>span { display: flex; gap: 9px; padding: 0; border: 0; background: transparent; font-size: 12px; min-width: 0; }
+.fresin-service-strip-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid #d4e2f6; border-radius: 11px; background: #fff; }
+.fresin-service-strip-copy { display: block; line-height: 1.25; font-weight: 800; }
+.fresin-service-strip-copy small { display: block; margin-top: 3px; color: #6580a0; font-size: 10px; font-weight: 600; }
+.fresin-service-strip button { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 36px; padding: 7px 10px; border: 1px solid #d5e2f4; border-radius: 11px; background: #fff; color: #245f9e; font-size: 11px; box-shadow: 0 2px 4px rgba(29,58,102,.04); }
+.fresin-service-strip button svg { width: 13px; height: 13px; }
+.fresin-table-menu .self-order-table { justify-items: center; min-width: 62px; gap: 0; padding: 5px 7px; border: 1px solid #c6d7ec; border-radius: 14px; background: linear-gradient(145deg,#fff7e7,#edf4ff); box-shadow: 0 3px 8px rgba(29,58,102,.06),inset 0 1px 0 #fff; }
+.fresin-table-menu .self-order-table>span { color: #67809e; font-size: 9px; letter-spacing: .6px; text-transform: uppercase; }
+.fresin-table-menu .self-order-table>strong { min-width: 0; min-height: 0; padding: 2px 3px 0; border: 0; border-radius: 0; background: transparent; color: #1c548f; font-size: 18px; font-weight: 850; }
+.fresin-table-menu .self-order-icon-btn.has-photo { border-radius: 50%; }
+.self-order-categories .fresin-category-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 64px; min-height: 74px; padding: 5px 7px; border: 1px solid #e1e9f4; border-radius: 14px; background: #f6f9ff; color: #365a83; font-size: 11px; box-shadow: 0 4px 9px rgba(29,58,102,.05),inset 0 1px 0 #fff; }
+.self-order-categories .fresin-category-chip.active { border-color: #8db7e8; background: #dcecff; color: #154f8d; box-shadow: 0 4px 10px rgba(37,96,160,.12),inset 0 1px 0 #fff; }
+.fresin-category-visual { display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 0; background: transparent; border: 0; }
+.fresin-category-visual svg { width: 32px; height: 32px; color: #3473b7; stroke-width: 1.7; }
+.fresin-category-visual svg[data-icon="all"] { width: 42px; height: 42px; }
+.fresin-category-visual .fresin-category-photo { width: 100%; height: 100%; object-fit: contain; font-size: 14px; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.fresin-category-visual [hidden] { display: none; }
+.fresin-category-photo-stack { position: relative; overflow: visible; }
+.fresin-category-stack-drink { position: absolute; left: 0; top: 0; width: 31px; height: 44px; transform: rotate(-7deg); }
+.fresin-category-stack-pizza { position: absolute; z-index: 1; right: -2px; bottom: -1px; width: 35px; height: 35px; transform: rotate(9deg); filter: drop-shadow(0 2px 2px rgba(71,45,20,.18)); }
+@media (max-width:380px) {
+  .fresin-gateway .fresin-service-art { --service-art-size: 52px; border-radius: 17px; }
+  .fresin-gateway-table .fresin-service-art { --service-art-size: 46px; border-radius: 14px; }
+}
+@media (max-width:350px) {
+  .fresin-gateway-table .fresin-service-art { --service-art-size: 40px; border-radius: 13px; }
+  .fresin-gateway-table .fresin-gateway-choice.dinein { grid-template-columns: 90px minmax(0,1fr); }
+  .fresin-gateway-table .dinein .fresin-dinein-table-art { width: 90px; height: 46px; gap: 5px; padding: 5px; }
+  .fresin-gateway-table .dinein .fresin-dinein-table-art svg { width: 25px; height: 25px; }
+  .fresin-dinein-table-art strong { font-size: 18px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery { gap: 7px; padding-inline: 9px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery .fresin-gateway-choice-copy>strong { font-size: 15px; letter-spacing: -.4px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery .fresin-gateway-choice-copy>span { font-size: 10px; line-height: 1.35; }
+  .fresin-service-strip { padding: 6px; }
+  .fresin-service-strip button { font-size: 10px; padding-inline: 7px; }
+}
+@media (max-height:480px) and (min-width:500px) {
+  .fresin-gateway .fresin-service-art { --service-art-size: 50px; border-radius: 16px; }
+  .fresin-gateway-table .fresin-service-art { --service-art-size: 32px; border-radius: 10px; }
+  .fresin-gateway-table .fresin-gateway-choice.dinein { grid-template-columns: 80px minmax(0,1fr); }
+  .fresin-gateway-table .dinein .fresin-dinein-table-art { width: 80px; height: 34px; border-radius: 10px; padding: 5px; gap: 5px; }
+  .fresin-gateway-table .dinein .fresin-dinein-table-art svg { width: 22px; height: 22px; }
+  .fresin-dinein-table-art strong { font-size: 16px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery { gap: 7px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery .fresin-gateway-choice-copy>strong { font-size: 14px; }
+  .fresin-gateway:not(.fresin-gateway-table) .delivery .fresin-gateway-choice-copy>span { font-size: 9.5px; line-height: 1.35; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .fresin-gateway:not([data-motion="on"]) .fresin-service-art-frame,
+  .fresin-gateway:not([data-motion="on"]) .fresin-utensil-fork,
+  .fresin-gateway:not([data-motion="on"]) .fresin-utensil-knife { animation: none; transform: none; }
+  .fresin-gateway:not([data-motion="on"]) .fresin-service-art-frame.is-first { opacity: 1; }
+  .fresin-gateway:not([data-motion="on"]) .fresin-service-art-frame.is-second { opacity: 0; }
+}
+
+.fresin-service-strip.is-pickup,.fresin-service-strip.is-dinein { border-color: #a9c9ed; background: linear-gradient(110deg,#cde1fc,#e6efff); }
+.fresin-service-strip.is-delivery { border-color: #e6cca5; background: linear-gradient(110deg,#fbe6c7,#fff3df); }
+.fresin-service-strip.is-pickup .fresin-service-strip-copy,.fresin-service-strip.is-dinein .fresin-service-strip-copy { color: #164d85; }
+.fresin-service-strip.is-delivery .fresin-service-strip-copy { color: #7b542e; }
+.fresin-service-strip.is-delivery .fresin-service-strip-icon { color: #a36c30; border-color: #ead5b7; background: #fffaf1; }
+.fresin-service-strip button { border-color: #b8cfeb; background: #f6faff; }
+.fresin-service-strip.is-delivery button { border-color: #e7d4b9; background: #fffaf1; color: #8c602e; }
+.fresin-table-menu .self-order-topbar { grid-template-columns: auto minmax(0,1fr); }
+
+/* Explicit motion choice also works outside reduced-motion environments. */
+.fresin-gateway[data-motion="off"] .fresin-gateway-spark,
+.fresin-gateway[data-motion="off"] .fresin-gateway-hero h1,
+.fresin-gateway[data-motion="off"] .fresin-gateway-hero-tagline>span,
+.fresin-gateway[data-motion="off"] .fresin-gateway-stamp::before,
+.fresin-gateway[data-motion="off"] .fresin-gateway-dinein-action,
+.fresin-gateway[data-motion="off"] .fresin-gateway-dinein-action svg,
+.fresin-gateway[data-motion="off"] .fresin-gateway-dinein-action::after,
+.fresin-gateway[data-motion="off"] .fresin-service-art-frame,
+.fresin-gateway[data-motion="off"] .fresin-utensil-fork,
+.fresin-gateway[data-motion="off"] .fresin-utensil-knife { animation: none; transform: none; }
+.fresin-gateway[data-motion="off"] .fresin-service-art-frame.is-first { opacity: 1; }
+.fresin-gateway[data-motion="off"] .fresin-service-art-frame.is-second { opacity: 0; }
+
+
+/* Photo checkout shared by Self Order and Takeaway. */
+.customer-home-checkout-items { margin-top:16px; padding:16px; border:1px solid #e1e8f3; border-radius:22px; background:#fff; box-shadow:0 6px 20px #254d7b06; }
+.customer-home-checkout-items > header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+.customer-home-checkout-items header small { color:#8397ae; font-size:10px; }
+.customer-home-checkout-items h3 { margin:3px 0 0; color:#294e77; font-size:16px; }
+.customer-home-checkout-items header > span { padding:5px 9px; border-radius:999px; background:#f0f5fc; color:#6181a8; font-size:10px; }
+.customer-home-checkout-item { display:flex; align-items:center; gap:12px; padding:12px 0; }
+.customer-home-checkout-item + .customer-home-checkout-item { border-top:1px solid #edf1f7; }
+.customer-home-checkout-item:first-child { padding-top:0; }
+.customer-home-checkout-item:last-child { padding-bottom:0; }
+.customer-home-checkout-item-visual { position:relative; flex:0 0 60px; width:60px; height:60px; border-radius:16px; background:#f3f6fb; }
+.customer-home-checkout-item-photo { display:block; width:60px; height:60px; object-fit:cover; border-radius:16px; }
+.customer-home-checkout-item-visual > span:last-child { position:absolute; right:-4px; bottom:-4px; padding:3px 5px; border:2px solid #fff; border-radius:8px; background:#e6effd; color:#406894; font-size:10px; font-weight:700; }
+.customer-home-checkout-item-copy { flex:1; min-width:0; }
+.customer-home-checkout-item-copy strong { color:#264866; font-size:13px; overflow-wrap:anywhere; }
+.customer-home-checkout-item-copy small { display:block; margin-top:4px; color:#8294aa; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.customer-home-checkout-item > b { flex-shrink:0; color:#365e89; font-size:12px; }
+
+.customer-home-cart .self-order-cart-item.has-photo { grid-template-columns:44px minmax(0,1fr) auto; gap:9px; padding:9px; border-color:#e1e8f3; border-radius:16px; }
+.customer-home-cart-visual { width:44px; height:48px; border-radius:12px; background:#f4f7fc; overflow:hidden; }
+.customer-home-cart-photo { display:block; width:44px; height:48px; object-fit:cover; border-radius:12px; }
+.customer-home-cart-copy { min-width:0; overflow-wrap:anywhere; }
+.customer-home-cart .customer-home-cart-copy strong { color:#294766; font-size:12px; line-height:1.35; }
+.customer-home-cart .customer-home-cart-copy small { font-size:10px; line-height:1.4; font-weight:400; }
+.customer-home-cart .self-order-cart-item.has-photo .self-order-qty { gap:4px; }
+.customer-home-cart .self-order-cart-item.has-photo .self-order-qty-stepper { gap:2px; padding:3px; }
+.customer-home-cart .self-order-cart-item.has-photo .self-order-qty-stepper button { width:22px; height:24px; min-height:24px; padding:0; }
+.customer-home-cart .self-order-cart-item.has-photo .self-order-qty-stepper span { min-width:16px; font-size:12px; }
+.customer-home-cart .self-order-cart-item.has-photo .self-order-qty > .danger { width:20px; min-width:20px; padding:0; }
+
+
+.fresin-unified-checkout > .self-order-payment-shell,
+.fresin-unified-checkout > .customer-home-checkout-items,
+.fresin-unified-checkout > .customer-home-review { border:1px solid #e1e8f3; border-radius:22px; background:#fff; box-shadow:0 6px 20px #254d7b06; }
+.fresin-unified-checkout > .self-order-payment-shell { padding:0; }
+.fresin-unified-checkout .self-order-checkout { display:grid; grid-template-columns:1fr; gap:10px; padding:16px; }
+.fresin-unified-checkout .self-order-field-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.fresin-unified-checkout .self-order-checkout input,
+.fresin-unified-checkout .self-order-checkout textarea { border:1px solid #dfe6f0; border-radius:15px; background:#fafcff; color:#355779; font-size:12px; }
+.fresin-unified-checkout .self-order-checkout textarea { min-height:58px; }
+.fresin-checkout-service { display:flex; align-items:center; gap:11px; padding:13px 14px; border:1px solid #dce7f6; border-radius:17px; background:#f0f5fd; }
+.fresin-checkout-service-icon { display:grid; place-items:center; flex:0 0 38px; height:38px; border:1px solid #d9e6f8; border-radius:13px; background:#fff; color:#5276a2; }
+.fresin-checkout-service-icon svg { width:25px; height:25px; }
+.fresin-checkout-service strong { display:block; color:#294e77; font-size:14px; font-weight:750; }
+.fresin-checkout-service small { display:block; margin-top:3px; color:#8498b0; font-size:10px; }
+.fresin-unified-checkout > .customer-home-review { display:grid; gap:8px; margin-top:12px; padding:14px 16px; }
+.fresin-unified-checkout .customer-home-review-row,
+.fresin-unified-checkout .customer-home-total-row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.fresin-unified-checkout .customer-home-review-row span { color:#667085; font-size:12px; }
+.fresin-unified-checkout .customer-home-review-row strong,
+.fresin-unified-checkout .customer-home-total-row strong { color:#365e89; font-family:inherit; font-size:12px; font-weight:700; }
+.fresin-unified-checkout .customer-home-total-row { margin-top:2px; padding-top:10px; border-top:1px dashed #d8e0ea; color:#667085; font-size:12px; font-weight:800; }
+.fresin-unified-checkout .customer-home-total-row strong { font-weight:800; }
+.fresin-unified-checkout .self-order-finish { margin-top:10px; }
+
+/* Reuse gateway SVG artwork and its existing transform/opacity keyframes. */
+.fresin-checkout-art { position:relative; display:block; flex:0 0 38px; width:38px; height:38px; overflow:hidden; border:1px solid #d9e6f8; border-radius:13px; background:#fff; color:#5276a2; }
+.fresin-checkout-art.is-delivery { border-color:#ead8b9; background:#fffaf2; color:#9b713c; }
+.fresin-checkout-art > .fresin-service-art { position:relative; display:block; width:100%; height:100%; }
+.fresin-checkout-art > .fresin-service-art.dinein { display:grid; place-items:center; }
+.fresin-checkout-art .fresin-service-art svg { width:66%; height:66%; }
+.fresin-service-strip .fresin-checkout-art { flex-basis:34px; width:34px; height:34px; border-radius:11px; }
+.customer-home-delivery-heading-icon:has(.fresin-checkout-art) { border:0; background:none; }
+.fresin-checkout-art[data-motion="off"] .fresin-service-art-frame,
+.fresin-checkout-art[data-motion="off"] .fresin-utensil-fork,
+.fresin-checkout-art[data-motion="off"] .fresin-utensil-knife { animation:none; transform:none; }
+.fresin-checkout-art[data-motion="off"] .fresin-service-art-frame.is-first { opacity:1; }
+.fresin-checkout-art[data-motion="off"] .fresin-service-art-frame.is-second { opacity:0; }
+@media (prefers-reduced-motion:reduce) {
+  .fresin-checkout-art .fresin-service-art-frame,
+  .fresin-checkout-art .fresin-utensil-fork,
+  .fresin-checkout-art .fresin-utensil-knife { animation:none; transform:none; }
+  .fresin-checkout-art .fresin-service-art-frame.is-first { opacity:1; }
+  .fresin-checkout-art .fresin-service-art-frame.is-second { opacity:0; }
+}
+
+.fresin-takeaway-support { padding-bottom:110px; }
+.self-order-app:has(> .self-order-main):has(+ .fresin-takeaway-support:not([hidden])) { padding-bottom: 0; }
+
+.customer-home-cart .customer-home-summary-card .total > span { color:#73849a; font-family:inherit; font-size:12px; font-weight:500; }
+.customer-home-cart .customer-home-summary-card .total > strong { color:#365e89; font-family:inherit; font-size:13px; font-weight:700; }
+.self-order-bottom-nav button:disabled { opacity:.5; cursor:default; }
+
+/* Pizzain customer ordering palette */
+:root {
+  --pizzain-red: #9f0a1d;
+  --pizzain-ink: #321817;
+  --pizzain-muted: #735451;
+  --pizzain-line: #efcfcb;
+  --pizzain-rose: #fcece9;
+  --pizzain-canvas: #fff8f5;
+  --pizzain-action: linear-gradient(135deg, #bc152a, #9f0a1d);
+  --pizzain-hero: radial-gradient(ellipse at 85% 5%, #e54a49 0%, transparent 60%), linear-gradient(140deg, #820316, #b91329);
+}
+
+:is(.app-shell.view-selforder, .view-selforder .content, .view-selforder .page, .self-order-app, .self-order-app.fresin-gateway) {
+  background: var(--pizzain-canvas);
+  color: var(--pizzain-ink);
+}
+
+.self-order-app :is(.self-order-topbar, .self-order-bottom-nav, .customer-home-location-sheet) {
+  background: linear-gradient(145deg, #fffdfc, #fff0eb);
+  border-color: var(--pizzain-line);
+  box-shadow: 0 5px 20px rgb(92 33 48 / .08);
+}
+
+.self-order-app :is(.self-order-topbar strong, .self-order-card-body strong, .self-order-detail-panel h3, .customer-home-cart .customer-home-cart-copy strong, .customer-home-checkout-item-copy strong, .fresin-checkout-service strong) {
+  color: var(--pizzain-ink);
+}
+
+.self-order-app :is(.self-order-topbar > div > span, .self-order-item-note-disclaimer, .customer-home-location-sheet-status, .customer-home-checkout-item-copy small, .fresin-gateway-choice-copy > span) {
+  color: var(--pizzain-muted);
+}
+
+.self-order-app :is(.self-order-promo, .self-order-hero, .fresin-gateway-hero, .so-takeaway-result-hero) {
+  background: var(--pizzain-hero);
+  box-shadow: 0 12px 28px rgb(91 24 43 / .15);
+}
+
+.self-order-app .self-order-promo-empty {
+  background: transparent;
+}
+
+.self-order-app :is(.self-order-promo-cta, .self-order-menu-section-head button) {
+  color: var(--pizzain-red);
+}
+
+.self-order-app :is(.self-order-categories button, .self-order-icon-btn:not(.has-photo), .self-order-back, .self-order-secondary, .self-order-detail-qty button, .self-order-addon-stepper button) {
+  background: var(--pizzain-rose);
+  color: var(--pizzain-red);
+  border-color: var(--pizzain-line);
+  box-shadow: none;
+}
+
+.self-order-app .self-order-categories button.active {
+  background: linear-gradient(145deg, #ffe7e2, #f8cbc6);
+  border-color: #db8a82;
+  color: #850719;
+}
+
+.self-order-app :is(.self-order-bottom-nav button, .self-order-bottom-nav button.active, .fresin-category-visual svg, .self-order-card-body b, .self-order-card-body small, .self-order-detail-panel > strong, .self-order-addon small, .customer-home-checkout-item > b, .customer-home-total-row strong, .customer-home-summary-card .total > strong) {
+  color: var(--pizzain-red);
+}
+
+.self-order-app :is(.self-order-primary, .self-order-floating-cart, .self-order-nav-icon, .customer-home-support-chip, .fresin-gateway-support-button, .fresin-gateway-dinein-action) {
+  background: var(--pizzain-action);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 5px 12px rgb(106 25 46 / .17);
+}
+
+.self-order-app .self-order-primary:is(:disabled, [aria-disabled="true"]) {
+  background: #eee2e4;
+  color: #70565e;
+  box-shadow: none;
+}
+
+.self-order-app .customer-home-orders-panel.is-empty {
+  background: linear-gradient(155deg, #fff8f5, #fce5e1);
+  border-color: var(--pizzain-line);
+  box-shadow: 0 16px 32px rgb(106 25 46 / .10), inset 0 1px 0 #fff;
+}
+
+.self-order-app .customer-home-orders-panel .customer-home-orders-empty h3 {
+  color: var(--pizzain-red);
+}
+
+.self-order-app .customer-home-orders-panel .customer-home-orders-empty p {
+  color: var(--pizzain-muted);
+}
+
+.self-order-app .customer-home-orders-empty .customer-home-empty-menu.self-order-primary {
+  background: var(--pizzain-action);
+  box-shadow: 0 8px 17px rgb(106 25 46 / .17);
+}
+
+.self-order-app .customer-home-empty-cart-icon svg {
+  filter: drop-shadow(0 6px 7px rgb(106 25 46 / .1));
+}
+
+.self-order-app .customer-home-location-map-heading,
+.self-order-app .customer-home-checkout > .self-order-finish:is(:enabled, [aria-busy="true"]) {
+  background: var(--pizzain-action);
+  color: #fff;
+  box-shadow: 0 5px 12px rgb(106 25 46 / .17);
+}
+
+.self-order-app .customer-home-checkout > .self-order-finish:disabled:not([aria-busy="true"]) {
+  background: #f4d3d1;
+  color: #81323e;
+}
+
+.self-order-app :is(.self-order-card, .self-order-detail-panel, .self-order-payment-shell, .self-order-cart-item, .self-order-cart-item.has-photo, .customer-home-summary-card, .customer-home-review, .customer-home-checkout-items) {
+  background: #fffdfc;
+  border-color: var(--pizzain-line);
+  box-shadow: 0 5px 15px rgb(92 33 48 / .07);
+}
+
+.self-order-app :is(.self-order-card-media, .self-order-card-media .self-order-product-token, .self-order-detail-media .self-order-product-token, .self-order-cart-token) {
+  background: linear-gradient(150deg, #fff9f8, #fbe4df);
+  color: var(--pizzain-red);
+}
+
+.self-order-app :is(.self-order-addon, .self-order-variant-option, .self-order-detail-qty, .self-order-checkout input, .self-order-checkout textarea, .self-order-item-note textarea, .customer-home-location-landmark textarea) {
+  background: #fff8f8;
+  border-color: var(--pizzain-line);
+  accent-color: var(--pizzain-red);
+}
+
+.self-order-app :is(.self-order-addon.active, .self-order-variant-option:has(input:checked)) {
+  background: var(--pizzain-rose);
+  border-color: #d77970;
+}
+
+.self-order-app :is(.fresin-gateway-table-card, .fresin-gateway-choice.pickup, .fresin-gateway-table .fresin-gateway-choice.dinein, .fresin-gateway-table .fresin-gateway-small-choice.pickup, .self-order-cart-title) {
+  background: linear-gradient(145deg, #fff9f7, #f9ddd7);
+  border-color: var(--pizzain-line);
+  color: var(--pizzain-red);
+  box-shadow: 0 6px 14px rgb(92 33 48 / .08);
+}
+
+.self-order-app .fresin-gateway-order-card:not(.fresin-gateway-table-card) {
+  background: var(--pizzain-hero);
+  border-color: transparent;
+}
+
+.self-order-app .fresin-gateway-order-card > .fresin-gateway-heading {
+  background: var(--pizzain-hero);
+  border-bottom-color: rgb(255 255 255 / .2);
+  box-shadow: none;
+}
+
+.self-order-app .fresin-gateway-order-card > .fresin-gateway-heading h2 {
+  color: #fff;
+}
+
+.self-order-app .fresin-gateway-order-card .fresin-gateway-choices > .fresin-gateway-choice {
+  background: linear-gradient(145deg, #ffece6, #f8cfc7);
+  border-color: #edbdb6;
+}
+
+.self-order-app .fresin-gateway-order-card .fresin-gateway-choices > .fresin-gateway-choice:hover {
+  background: #ffdad2;
+  border-color: #df948b;
+}
+
+.self-order-app .fresin-gateway-choices > .fresin-gateway-choice .fresin-gateway-choice-copy > strong {
+  color: var(--pizzain-red);
+}
+
+.self-order-app .fresin-gateway-choices > .fresin-gateway-choice .fresin-gateway-choice-icon {
+  background: #fbded9;
+  color: var(--pizzain-red);
+  border-color: #edbdb6;
+}
+
+.self-order-app :is(.fresin-gateway-choice-arrow, .self-order-cart-count, .customer-home-progress.customer-home-statusbar > span.active) {
+  color: var(--pizzain-red);
+}
+
+.self-order-app :is(.customer-home-progress.customer-home-statusbar > span.active > i, .so-takeaway-statusbar span.active i) {
+  background: var(--pizzain-action);
+  border-color: var(--pizzain-red);
+  color: #fff;
+}
+
+.self-order-app :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--pizzain-red);
+  outline-offset: 2px;
+}
+
+.self-order-app .self-order-menu-section-head {
+  background: var(--pizzain-action);
+  border-color: var(--pizzain-red);
+}
+
+.self-order-app .self-order-menu-section-head h3 {
+  color: #fff1ce;
+}
+
+.self-order-app .fresin-service-strip {
+  background: linear-gradient(110deg, #f9d9d2, var(--pizzain-rose));
+  border-color: var(--pizzain-line);
+  box-shadow: 0 5px 13px rgb(159 10 29 / .08), inset 0 1px 0 #fff;
+}
+
+.self-order-app .fresin-service-strip :is(.fresin-service-strip-copy, .fresin-service-strip-icon, button) {
+  color: var(--pizzain-red);
+}
+
+.self-order-app .fresin-service-strip :is(.fresin-service-strip-icon, button) {
+  background: #fffaf7;
+  border-color: var(--pizzain-line);
+}
+
+.self-order-app :is(.fresin-checkout-service, .self-order-upsell-card, .self-order-table-payment .self-order-payment-head, .self-order-payment-methods button.active) {
+  background: var(--pizzain-rose);
+  border-color: var(--pizzain-line);
+}
+
+.self-order-app :is(.fresin-checkout-service-icon, .fresin-checkout-service strong, .self-order-upsell-head h4, .self-order-table-payment .self-order-payment-head > h3, .self-order-payment-methods button.active) {
+  color: var(--pizzain-red);
+}
+
+.self-order-app :is(.fresin-checkout-service small, .self-order-upsell-head p, .self-order-table-payment .self-order-payment-head > span, .self-order-table-payment .self-order-checkout label > span) {
+  color: var(--pizzain-muted);
+}
+
+.self-order-app :is(.self-order-upsell-item button, .self-order-card-media .self-order-selected-chip),
+.self-order-crust-dialog .self-order-crust-header {
+  background: var(--pizzain-action);
+  color: #fff;
+}
+
+.self-order-app.fresin-gateway :is(.fresin-service-art, .delivery .fresin-service-art),
+.self-order-app .fresin-checkout-art .fresin-service-art {
+  background: linear-gradient(145deg, #fff9f6, #f9d9d2);
+  border-color: var(--pizzain-line);
+  color: var(--pizzain-red);
+}
+
+.self-order-app .fresin-service-strip:is(.is-pickup, .is-delivery) .fresin-checkout-art {
+  background: linear-gradient(145deg, #fff9f6, #f9d9d2);
+  border-color: var(--pizzain-line);
+}
+
+.self-order-app .fresin-service-strip:is(.is-pickup, .is-delivery) .fresin-checkout-art > .fresin-service-art {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fresin-category-chip .self-order-category-label {
+  font-family: "Arial Narrow", Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -.15px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.self-order-app .fresin-gateway-choices > :is(.pickup, .delivery) .fresin-gateway-choice-icon {
+  background: linear-gradient(145deg, #c02639, #a30b24);
+  border-color: #a30b24;
+  color: #fff4e5;
+  box-shadow: 0 5px 12px rgba(145, 15, 36, .18);
+}
+
+.self-order-app .customer-home-support {
+  background: #fff0ed;
+  border-color: #e9b9b6;
+  box-shadow: 0 8px 18px rgba(145, 15, 36, .08);
+}
+
+.customer-home-support .customer-home-support-head { background: #f6d9d5; }
+.customer-home-support :is(.customer-home-support-copy strong, .customer-home-support-close) { color: #961b30; }
+.customer-home-support :is(.customer-home-support-copy p, .customer-home-support-item span, .customer-home-support-item.is-muted strong) { color: #795052; }
+.customer-home-support .customer-home-support-item strong { color: #49292a; }
+.customer-home-support .customer-home-support-close { background: #fff5f2; border-color: #e6b8b5; }
+.customer-home-support .customer-home-support-close:hover { background: #f9e1de; }
+
+.self-order-app .self-order-floating-cart.has-merchant-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.self-order-floating-cart .self-order-merchant-notice {
+  grid-column: 1 / -1;
+  color: #fff4e5;
+  font-size: .75rem;
+  line-height: 1.25;
+  text-align: left;
+}
+
+
+/* Pizzain delivery summary and progress match its driver card. */
+.self-order-app :is(.customer-home-cash-status.is-delivery .so-takeaway-detail-card, .customer-home-cash-status.is-delivery .customer-home-progress-card, .customer-home-status .customer-home-summary-card, .customer-home-status .customer-home-status-panel) {
+  border-color: var(--pizzain-line);
+  background: linear-gradient(135deg, #fff, #fff0eb);
+  box-shadow: 0 9px 22px #8d15250a, inset 0 1px 0 #fff;
+}
+.self-order-app .customer-home-cash-status.is-delivery .so-takeaway-detail-card > span {
+  border-color: var(--pizzain-line);
+}
+.self-order-app .customer-home-cash-status.is-delivery .so-takeaway-detail-card > span:first-child {
+  background: #fcece9;
+  border-color: var(--pizzain-line);
+}
+.self-order-app .customer-home-cash-status.is-delivery .so-takeaway-detail-card > span > b {
+  color: var(--pizzain-muted);
+}
+.self-order-app .customer-home-cash-status.is-delivery .so-takeaway-detail-card :is(.so-takeaway-number-inline, .so-takeaway-total-row) {
+  background: #fce3dd;
+  border-color: var(--pizzain-line);
+}
+.self-order-app .customer-home-cash-status.is-delivery .so-takeaway-detail-card :is(.so-takeaway-number-inline, .so-takeaway-total-row strong) {
+  color: var(--pizzain-red);
+}
+.self-order-app .customer-home-cash-status.is-delivery .customer-home-current-status:not(.is-cancelled) {
+  border-color: var(--pizzain-line);
+  background: #fcece9;
+  color: var(--pizzain-red);
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > span {
+  color: var(--pizzain-muted);
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > span > i {
+  border-color: var(--pizzain-line);
+  background: #fff7f4;
+  color: var(--pizzain-muted);
+  box-shadow: 0 0 0 4px #fff7f4;
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > span.done > i {
+  background: #fce3dd;
+  color: var(--pizzain-red);
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > span + span::before {
+  background: #efcfcb;
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > :is(span.done, span.active, span.current) {
+  color: var(--pizzain-red);
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > :is(span.done, span.current)::before {
+  background: #d48889;
+}
+.self-order-app :is(.customer-home-cash-status.is-delivery, .customer-home-status) .customer-home-statusbar > span.active > i {
+  border-color: var(--pizzain-red);
+  background: var(--pizzain-action);
+  color: #fff;
+}
+
+.customer-home-cash-status:not(.is-delivery) :is(.so-takeaway-detail-card, .customer-home-progress-card) {
+  border-color: #efcbd0;
+  background: #fff5f2;
+  box-shadow: 0 7px 16px #86152b0d;
+}
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-detail-card > span { border-color: #efd5d5; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-detail-card > span:first-child { background: #f9e4e5; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-detail-card > span > b { color: #765159; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-detail-card > span > strong { color: #55222b; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-detail-card :is(.so-takeaway-number-inline, .so-takeaway-total-row strong) { color: #9d142e; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-statusbar { border-color: #efcbd0; background: #fffaf8; }
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-statusbar > span:not(:first-child) {
+  background: #f7e7e8;
+  color: #765159;
+}
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-statusbar > span.active:not(:first-child) {
+  background: #f5dce0;
+  color: #8c1530;
+}
+.customer-home-cash-status:not(.is-delivery) .so-takeaway-statusbar > span:not(.active):not(:first-child) > i {
+  background: #edd5d8;
+  color: #765159;
+}
+.customer-home-cash-status:not(.is-delivery) .customer-home-current-status:not(.is-cancelled) {
+  border-color: #efcbd0;
+  background: #f9e4e5;
+  color: #8c1530;
+}
+
+.fresin-so-success .fresin-so-table-notice {
+  border-color: #efcbd0;
+  border-left-color: #b7233d;
+  background: linear-gradient(120deg, #fbe9e9, #fff7f4);
+  box-shadow: 0 7px 16px #86152b0d;
+}
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning { color: #8c1530; }
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning-hint { color: #765159; }
+.fresin-so-success .fresin-so-order-hint { color: #765159; text-align: center; }
+.fresin-so-success .so-takeaway-detail-card { border-color: #efcbd0; background: #fff5f2; }
+.fresin-so-success .so-takeaway-detail-card > span { border-color: #efd5d5; }
+.fresin-so-success .so-takeaway-detail-card > span:first-child { border-color: #efcbd0; background: #f9e4e5; }
+.fresin-so-success .so-takeaway-detail-card > span > b { color: #765159; }
+.fresin-so-success .so-takeaway-detail-card > span > strong { color: #55222b; }
+.fresin-so-success .so-takeaway-detail-card .so-takeaway-number-inline { color: #9d142e; border-color: #efc9cc; background: #fff5ef; }
+.fresin-so-success .so-takeaway-detail-card .so-takeaway-total-row { background: #f7dfe2; }
+.fresin-so-success .so-takeaway-detail-card .so-takeaway-total-row strong { color: #9d142e; }
+.fresin-so-success .self-order-success-actions .self-order-primary {
+  background: linear-gradient(135deg, #a10b28, #c0273e);
+  color: #fff;
+  box-shadow: 0 7px 15px #9d142e25;
+}
+.fresin-so-success .self-order-success-actions .self-order-primary:hover { background: #8c1028; color: #fff; }
+
+.fresin-my-orders {
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: 14px 16px 40px;
+  background: #fff6f5;
+  color: #35151a;
+}
+
+.fresin-my-orders header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 0 0 7px;
+  border-bottom: 1px solid #f0d6d7;
+}
+
+.fresin-my-orders header button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #f2d9dc;
+  border-radius: 11px;
+  background: #fff;
+  color: #8a1630;
+  cursor: pointer;
+}
+
+.fresin-my-orders header button svg { width: 18px; height: 18px; }
+.fresin-my-orders h1 { margin: 0; color: #591b28; font-family: "Fresin Nunito", system-ui, sans-serif; font-size: 15px; font-weight: 900; }
+.fresin-my-orders h2 { margin: 0 0 9px; color: #651f2c; font-size: 13px; }
+.fresin-my-orders section + section { margin-top: 24px; }
+
+.fresin-my-order {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto 10px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px 10px;
+  border: 1px solid #f2d9dc;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #fffaf9, #fff 65%);
+  box-shadow: 0 3px 10px #86152b0b;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fresin-my-orders-active .fresin-my-order {
+  grid-template-columns: 42px minmax(0, 1fr) auto 10px;
+  margin-bottom: 0;
+  padding: 14px 11px 12px;
+  background: #fce9eb;
+  border-color: #f2cdd2;
+}
+.fresin-my-orders-active .fresin-my-order-icon { width: 42px; height: 42px; }
+.fresin-my-order-details {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 9px;
+  border-top: 1px solid #efd0d5;
+  color: #71555c;
+  font-size: 11px;
+}
+.fresin-my-order-details:empty { display: none; }
+.fresin-my-order-status {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #fff7f7;
+  color: #8a1630;
+  font-weight: 700;
+}
+.fresin-my-orders-active,
+.fresin-my-orders-history {
+  padding: 12px;
+  border: 1px solid #efd9d6;
+  border-radius: 20px;
+  background: #fffdfb;
+  box-shadow: 0 6px 18px #86152b0a;
+}
+.fresin-my-orders-active h2,
+.fresin-my-orders-history h2 { margin-bottom: 10px; padding-inline: 2px; }
+.fresin-my-orders-history .fresin-my-order { margin-bottom: 0; background: #fff3dc; border-color: #eedbb7; }
+.fresin-my-orders-active .fresin-my-order + .fresin-my-order,
+.fresin-my-orders-history .fresin-my-order + .fresin-my-order { margin-top: 8px; }
+.fresin-my-orders-active .fresin-my-order-icon,
+.fresin-my-orders-history .fresin-my-order-icon { background: linear-gradient(135deg, #a10b28, #c0273e); color: #fff; }
+.fresin-my-orders .fresin-my-order:hover { border-color: #d8a2ac; }
+.fresin-my-order:focus-visible,
+.fresin-my-orders header button:focus-visible { outline: 2px solid #8a1630; outline-offset: 2px; }
+.fresin-my-order-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: #fbe8eb;
+  color: #8a1630;
+}
+.fresin-my-order-icon svg { width: 20px; height: 20px; }
+.fresin-my-order-meta { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.fresin-my-order-meta strong { font-size: 14px; }
+.fresin-my-order-meta small { color: #71555c; font-size: 11px; }
+.fresin-my-order-total { color: #8a1630; font-size: 13px; white-space: nowrap; }
+.fresin-my-order-arrow { color: #8a1630; font-size: 20px; }
+
+.self-order-app .so-takeaway-payment > .self-order-finish:is(:enabled, [aria-busy="true"]) {
+  background: var(--pizzain-action, #ad1027);
+  color: #fff;
+}

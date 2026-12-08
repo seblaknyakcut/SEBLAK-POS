@@ -1,0 +1,875 @@
+.so-takeaway-topbar .self-order-table strong {
+  color: #166534;
+}
+
+.so-takeaway-payment .self-order-section-head span,
+.so-takeaway-success .self-order-success-detail b {
+  color: #516070;
+}
+
+.so-takeaway-status-card {
+  gap: 16px;
+}
+
+/* Success actions live in the page between the status card and the bottom inset. */
+.self-order-app:has(> :is(.so-takeaway-success, .customer-home-status)) {
+  padding-bottom: 0;
+}
+.self-order-app:has(> :is(.so-takeaway-success, .customer-home-status)) > .self-order-bottom-nav {
+  display: none;
+}
+.self-order-main.success:is(.so-takeaway-success, .customer-home-status) {
+  min-height: 0;
+  align-content: start;
+  place-items: stretch;
+  gap: 12px;
+  padding: 14px 14px max(18px, env(safe-area-inset-bottom));
+}
+.self-order-app .so-takeaway-success > .so-takeaway-status-card,
+.self-order-app .customer-home-status > .customer-home-tracking-card {
+  width: 100%;
+  padding: 0;
+  gap: 12px;
+  justify-items: stretch;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.so-takeaway-result-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 21px 18px 17px;
+  border: 1px solid #245f9f;
+  border-radius: 24px;
+  background: #104985;
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 13px 26px #17477725, inset 0 1px 0 #ffffff20;
+}
+.so-takeaway-result-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 200px;
+  height: 200px;
+  right: -110px;
+  top: -70px;
+  border: 30px solid #ffffff09;
+  border-radius: 50%;
+  box-shadow: 0 0 0 30px #ffffff05;
+}
+.so-takeaway-result-spark { position: absolute; right: 17px; top: 13px; color: #ffe0a2; font-size: 22px; }
+.so-takeaway-result-heading { display: flex; align-items: center; gap: 13px; padding-right: 12px; }
+.so-takeaway-result-heading > div:last-child { min-width: 0; }
+.so-takeaway-result-heading .success-icon,
+.so-takeaway-result-heading .so-takeaway-mark {
+  flex: 0 0 49px;
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  margin: 0;
+  border-radius: 17px;
+  background: #fff1d8;
+  color: #258064;
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 5px 12px #092f562b;
+}
+.so-takeaway-result-heading .so-takeaway-mark.expired { color: #ba3446; }
+.so-takeaway-result-eyebrow { display: block; margin-bottom: 5px; color: #ffe8bd; font-size: 11px; font-weight: 650; letter-spacing: .7px; }
+.so-takeaway-result-hero .so-takeaway-result-heading h2 { margin: 0; color: #fff; font-size: clamp(19px, 5.4vw, 25px); line-height: 1.18; letter-spacing: -.45px; }
+.so-takeaway-result-hero .so-takeaway-status-highlight { margin-top: 16px; justify-items: center; text-align: center; }
+.so-takeaway-result-hero .so-takeaway-status-highlight > .so-takeaway-status-chip {
+  padding: 8px 11px;
+  border: 1px solid #ffffff20;
+  border-radius: 11px;
+  background: #ffffff13;
+  color: #edf5ff;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.so-takeaway-success .so-takeaway-detail-card {
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #c8dcf5;
+  border-radius: 20px;
+  background: #edf4ff;
+  box-shadow: 0 8px 18px #224f800d, inset 0 1px 0 #fff;
+}
+.so-takeaway-success .so-takeaway-detail-card > span { gap: 12px; padding: 7px 0; font-size: 12px; line-height: 1.4; }
+.so-takeaway-success .so-takeaway-detail-card > span:first-child {
+  margin: -10px -14px 2px; padding: 10px 14px; background: #dceaff; border-bottom: 1px solid #cbdcf1;
+}
+.so-takeaway-success .so-takeaway-detail-card > span:last-child { padding-bottom: 0; }
+.so-takeaway-success .so-takeaway-detail-card > span > b { flex-shrink: 1; font-weight: 500; }
+.so-takeaway-success .so-takeaway-detail-card > span > strong { min-width: 0; max-width: 65%; overflow-wrap: anywhere; font-size: 12px; }
+.so-takeaway-success .so-takeaway-detail-card .so-takeaway-number-inline { min-height: 25px; padding: 4px 9px; border-radius: 8px; background: #fff1d8; border-color: #f1dfbc; color: #164d80; }
+.so-takeaway-success .so-takeaway-detail-card .so-takeaway-total-row { margin: 5px 0 2px; padding: 9px 10px; border: 0; border-radius: 11px; background: #fff1d8; }
+.so-takeaway-success .so-takeaway-detail-card .so-takeaway-total-row strong { font-size: 16px; color: #164d80; }
+.fresin-so-success .fresin-so-table-notice { padding: 10px 13px; border: 1px solid #edddbd; border-radius: 14px; background: #fff5e5; text-align: left; }
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning { margin: 0; color: #775627; font-size: 12px; font-weight: 700; }
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning-hint { margin: 3px 0 0; color: #806e51; font-size: 11px; }
+.fresin-so-success .fresin-so-order-hint { margin: 0; padding: 0 2px; color: #657c97; text-align: center; font-size: 12px; line-height: 1.6; }
+.fresin-so-success .self-order-success-actions { width: 100%; gap: 9px; }
+.fresin-so-success .self-order-success-actions .self-order-primary { margin: 0; min-height: 44px; border-radius: 14px; background: #175892; color: #fff; font-size: 13px; }
+.fresin-so-success .self-order-success-actions .self-order-secondary { min-height: 42px; border: 1px solid #cadcf2; border-radius: 14px; background: #e5efff; color: #17518c; font-size: 12px; }
+.fresin-so-success .self-order-success-actions .self-order-primary:hover { background: #104979; color: #fff; }
+.fresin-so-success .self-order-success-actions .self-order-secondary:hover { background: #d9e8fc; color: #17518c; }
+.so-takeaway-success .so-takeaway-statusbar {
+  margin: 0;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid #dbe5f2;
+  border-radius: 19px;
+  background: #fff;
+}
+.so-takeaway-success .so-takeaway-statusbar > span { min-height: 74px; padding: 9px 5px; gap: 6px; border-radius: 12px; }
+.so-takeaway-success .so-takeaway-statusbar i { width: 26px; height: 26px; font-size: 12px; }
+.so-takeaway-success .so-takeaway-statusbar b { font-size: 10px; }
+.so-takeaway-success .so-takeaway-statusbar small { display: none; }
+.so-takeaway-success .so-takeaway-status-card > .self-order-primary {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 15px;
+  background: #175892;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 8px 17px #1a548b20;
+}
+.so-takeaway-success .so-takeaway-status-card > .self-order-primary:hover { background: #104979; color: #fff; }
+.self-order-main.so-takeaway-success > .customer-home-support { margin-top: 0; }
+
+.fresin-order-success-actions { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.fresin-order-success-actions > button { width: 100%; min-height: 44px; margin: 0; padding: 12px 8px; border-radius: 14px; font-size: 12px; }
+.fresin-order-success-actions > .self-order-primary { background: #175892; color: #fff; box-shadow: 0 7px 15px #1a548b17; }
+.fresin-order-success-actions > .self-order-secondary { background: #e3edff; border: 1px solid #bdD3ef; color: #17518c; }
+.fresin-order-success-actions > .self-order-primary:hover { background: #104979; color: #fff; }
+.fresin-order-success-actions > .self-order-secondary:hover { background: #d6e6fc; color: #17518c; }
+.self-order-app:has(> .fresin-receipt-page) { padding-bottom: 0; }
+.fresin-receipt-page { display: grid; align-content: start; gap: 18px; padding: 20px 18px 104px; }
+.fresin-customer-receipt { --fresin-receipt-paper: #fff2d8; --fresin-receipt-edge: #e6d2aa; position: relative; box-sizing: border-box; width: min(calc(100% - 14px), 420px); min-width: 0; margin: 9px auto; padding: 23px 17px 19px; border: 1px solid var(--fresin-receipt-edge); border-top: 0; border-bottom: 0; border-radius: 0; background: var(--fresin-receipt-paper); box-shadow: 0 16px 30px #821b2c15; color: #54252a; }
+.fresin-customer-receipt::before { content: ""; position: absolute; bottom: calc(100% - 1px); left: -1px; right: -1px; height: 13px; background: linear-gradient(45deg,var(--fresin-receipt-paper) 50%,transparent 50%) 0 100%/16px 16px repeat-x,linear-gradient(315deg,var(--fresin-receipt-paper) 50%,transparent 50%) 0 100%/16px 16px repeat-x; filter: drop-shadow(0 -2px 0 var(--fresin-receipt-edge)); }
+.fresin-customer-receipt::after { content: ""; position: absolute; top: calc(100% - 1px); left: -1px; right: -1px; height: 13px; background: linear-gradient(135deg,var(--fresin-receipt-paper) 50%,transparent 50%) 0 0/16px 16px repeat-x,linear-gradient(225deg,var(--fresin-receipt-paper) 50%,transparent 50%) 0 0/16px 16px repeat-x; filter: drop-shadow(0 2px 0 var(--fresin-receipt-edge)); }
+.fresin-receipt-brand { display: grid; justify-items: center; gap: 8px; padding-bottom: 17px; }
+.fresin-receipt-emblem { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; background: #9c142c; color: #fff1e9; font-size: 26px; }
+.fresin-receipt-emblem.has-logo { background: transparent; border-radius: 0; color: #9c142c; }
+.fresin-receipt-logo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fresin-receipt-brand strong { color: #a5112c; font-family: "Fresin Nunito", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-size: 21px; font-weight: 900; letter-spacing: -.25px; }
+.fresin-receipt-meta { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 13px 0; border-top: 1px dashed #dfc4bd; border-bottom: 1px dashed #dfc4bd; font-size: 11px; color: #79565a; }
+.fresin-receipt-meta > strong { color: #8f172c; font-size: 12px; }
+.fresin-receipt-meta > span:nth-child(even) { text-align: right; }
+.fresin-receipt-items { display: grid; gap: 14px; padding: 19px 0; }
+.fresin-receipt-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto; column-gap: 7px; font-size: 12px; line-height: 1.4; }
+.fresin-receipt-item > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.fresin-receipt-item strong { font-weight: 650; }
+.fresin-receipt-qty { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fresin-receipt-item small { color: #79565a; font-size: 10px; }
+.fresin-receipt-item > b { font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fresin-receipt-totals { display: grid; gap: 9px; border-top: 1px dashed #dfc4bd; padding-top: 13px; }
+.fresin-receipt-totals > span { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.fresin-receipt-totals b { font-weight: 400; color: #79565a; }
+.fresin-receipt-totals strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fresin-receipt-totals .fresin-receipt-grand { padding: 12px 0 3px; border-top: 2px solid #b02b42; color: #9c142c; font-size: 19px; }
+.fresin-receipt-totals:has(> .fresin-receipt-grand:only-child) { border-top: 0; padding-top: 0; }
+.fresin-receipt-grand b,.fresin-receipt-grand strong { color: inherit; font-weight: 800; }
+.fresin-receipt-payment { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 11px; }
+.fresin-receipt-payment > span { color: #79565a; }
+.fresin-receipt-payment > strong { color: #8f172c; text-align: right; }
+.fresin-receipt-footer { display: grid; justify-items: center; gap: 5px; padding-top: 13px; border-top: 1px dashed #dfc4bd; text-align: center; }
+.fresin-receipt-footer p { margin: 0; font-size: 12px; color: #69373d; }
+.fresin-receipt-back.self-order-secondary { min-height: 44px; border: 1px solid #e8bfc0; border-radius: 14px; background: #fcece9; color: #9c142c; font-size: 12px; }
+.fresin-receipt-empty { margin: 0; color: #79565a; font-size: 12px; line-height: 1.6; }
+
+.so-takeaway-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 4px;
+  border-radius: 999px;
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.so-takeaway-mark.pending {
+  border: 1px solid #fed7aa;
+  background: linear-gradient(145deg, #fff8ed 0%, #fff 100%);
+  color: #c2410c;
+  box-shadow: 0 16px 34px rgba(194, 65, 12, 0.12);
+}
+
+.so-takeaway-mark.paid {
+  background: #2f9b76;
+  color: #fff;
+  box-shadow: 0 18px 42px rgba(47, 155, 118, 0.22);
+}
+
+.so-takeaway-mark.expired {
+  border: 0;
+  background: #dc2626;
+  color: #fff;
+  box-shadow: 0 18px 42px rgba(220, 38, 38, 0.24);
+}
+
+.so-takeaway-active-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #d7e0f4;
+  border-radius: 8px;
+  background: #f0f4fc;
+  color: #435e91;
+}
+
+.so-takeaway-active-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.so-takeaway-active-copy > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #66758b;
+}
+
+.so-takeaway-active-copy > strong {
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+
+.so-takeaway-active-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d7e0f4;
+  border-radius: 8px;
+  background: #fff;
+  color: #435e91;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.so-takeaway-active-link::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.so-takeaway-active-link:hover,
+.so-takeaway-active-link:focus-visible {
+  background: #e7eefb;
+  color: #234d88;
+  border-color: #b8c9e8;
+}
+
+.self-order-app:has(.so-takeaway-topbar) .self-order-cart-list > .empty {
+  padding: 24px 16px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #728098;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.so-takeaway-status-highlight {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  max-width: 100%;
+  text-align: center;
+}
+
+.so-takeaway-status-highlight > .so-takeaway-status-chip {
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #e9effb;
+  color: #435e91;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.so-takeaway-status-highlight.is-accepted > .so-takeaway-status-chip,
+.so-takeaway-status-highlight.is-completed > .so-takeaway-status-chip {
+  background: #e6f4ee;
+  color: #20634e;
+}
+
+.so-takeaway-status-highlight.is-processing > .so-takeaway-status-chip {
+  background: #fff3de;
+  color: #855d14;
+}
+
+.so-takeaway-status-highlight.is-cancelled > .so-takeaway-status-chip {
+  background: #fcecee;
+  color: #a63144;
+}
+
+.so-takeaway-detail-card > span > b {
+  flex: 0 0 auto;
+}
+
+.so-takeaway-detail-card .so-takeaway-customer-copy,
+.so-takeaway-detail-card .so-takeaway-detail-copy,
+.so-takeaway-detail-card .so-takeaway-pickup-copy,
+.so-takeaway-detail-card .so-takeaway-payment-copy {
+  font-family: inherit;
+  font-weight: 400;
+  min-width: 0;
+  max-width: 58%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: right;
+  line-height: 1.45;
+}
+
+.so-takeaway-number {
+  display: block;
+  width: fit-content;
+  margin: 10px auto 14px;
+  padding: 8px 18px;
+  border: 1px solid #b9dec9;
+  border-radius: 8px;
+  background: #f4fbf7;
+  color: #14532d;
+  font-size: clamp(2.2rem, 12vw, 4.2rem);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.so-takeaway-wallet-icon {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 40px;
+}
+
+.so-takeaway-wallet-body,
+.so-takeaway-wallet-card {
+  position: absolute;
+  display: block;
+  border-radius: 10px;
+}
+
+.so-takeaway-wallet-body {
+  left: 4px;
+  right: 2px;
+  bottom: 4px;
+  height: 28px;
+  background: #c2410c;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.34);
+}
+
+.so-takeaway-wallet-card {
+  left: 10px;
+  top: 2px;
+  width: 25px;
+  height: 18px;
+  background: #fed7aa;
+  transform: rotate(-9deg);
+}
+
+.so-takeaway-wallet-dot {
+  position: absolute;
+  right: 8px;
+  bottom: 15px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.so-takeaway-cashier-note {
+  margin: -2px auto 0;
+  color: #445366;
+  font-size: 0.95rem;
+  max-width: 420px;
+}
+
+.so-takeaway-detail-card {
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid #d5e0f3;
+  border-radius: 8px;
+  background: #f1f5fd;
+  box-shadow: none;
+}
+
+.so-takeaway-detail-card > span {
+  border-bottom-color: #dce5f3;
+}
+
+.so-takeaway-success .so-takeaway-detail-card b {
+  color: #657995;
+}
+
+.so-takeaway-detail-card .so-takeaway-total-row strong {
+  color: #254d82;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.so-takeaway-number-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid #cbdafa;
+  border-radius: 8px;
+  background: #dfe9fc;
+  color: #355587;
+  letter-spacing: 0;
+}
+
+.so-takeaway-payment-window {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+
+
+
+
+
+
+
+.so-takeaway-statusbar {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.so-takeaway-statusbar span {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  min-width: 0;
+  min-height: 108px;
+  padding: 12px 8px;
+  border-radius: 8px;
+  background: #f4f7fb;
+  color: #667085;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.so-takeaway-statusbar i {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #d8e0ea;
+  color: #475467;
+  font-style: normal;
+}
+
+.so-takeaway-statusbar span.active {
+  background: #edf7f2;
+  color: #14532d;
+}
+
+.so-takeaway-statusbar span.active i {
+  background: #2f9b76;
+  color: #fff;
+}
+
+.so-takeaway-statusbar b {
+  line-height: 1.15;
+}
+
+.so-takeaway-statusbar small {
+  max-width: 100%;
+  color: #667085;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.so-takeaway-statusbar span.active small {
+  color: #356454;
+}
+
+.so-takeaway-statusbar:not(.is-paid):not(.is-expired) span:first-child {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.so-takeaway-statusbar:not(.is-paid):not(.is-expired) span:first-child i {
+  background: #fb923c;
+  color: #fff;
+}
+
+.so-takeaway-new-order-btn {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 320px);
+  margin: 6px auto 0;
+  pointer-events: auto;
+}
+
+.orders-card.so-takeaway-card {
+  border-color: #b8d5f5;
+  background: linear-gradient(120deg, #fff 35%, #e5f1ff);
+}
+
+.so-takeaway-card .so-takeaway-order-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+}
+
+.so-takeaway-card .so-takeaway-type-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e5f1ff;
+  color: #16519b;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.view-orders .orders-card.so-takeaway-card.is-new {
+  background: linear-gradient(120deg, #f9fcff, #e5f1ff);
+  border-color: #b5d4fa;
+}
+
+.view-orders .orders-card.so-takeaway-card.is-process {
+  background: linear-gradient(120deg, #fffdf7, #fff2ce);
+  border-color: #ead18b;
+}
+
+.view-orders .orders-card.is-done,
+.view-orders .orders-card.so-takeaway-card.is-done {
+  background: linear-gradient(120deg, #f1faf3, #d8f0df);
+  border-color: #a7d4b4;
+}
+
+.orders-card.so-takeaway-card > .orders-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.so-takeaway-card-identity { min-width: 0; flex: 1; }
+.so-takeaway-card .so-takeaway-order-meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.so-takeaway-card .so-takeaway-order-time { color: #617890; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.so-takeaway-card .so-takeaway-order-meta-line > .orders-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
+.so-takeaway-card .so-takeaway-order-meta-line > .orders-card-meta > span { min-height: 22px; padding: 3px 8px; font-size: 10px; white-space: nowrap; }
+.orders-card.so-takeaway-card .orders-status-pill { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; max-width: 36%; padding: 4px 8px; min-height: 24px; border: 1px solid #c8def3; border-radius: 999px; background: #eaf3ff; color: #21598c; font-size: 10px; line-height: 1.35; white-space: normal; text-align: center; }
+.orders-card.so-takeaway-card .orders-status-pill.is-waiting { border-color: #edc88e; background: #fff1d8; color: #92571d; font-weight: 750; }
+
+.so-takeaway-card .so-takeaway-order-number {
+  color: #193c63;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.so-takeaway-card .unpaid-compact-head strong {
+  color: #16519b;
+}
+
+.so-takeaway-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 24px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e5f1ff;
+  color: #16519b;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.so-takeaway-pay-btn {
+  width: fit-content;
+  min-width: 86px;
+}
+
+.so-takeaway-card .btn.so-takeaway-process-btn {
+  background: #1764b5;
+  border-color: #1764b5;
+  color: #fff;
+}
+
+.so-takeaway-card .btn.so-takeaway-process-btn:hover,
+.so-takeaway-card .btn.so-takeaway-process-btn:focus-visible {
+  background: #124d8d;
+  border-color: #124d8d;
+  color: #fff;
+}
+
+.so-takeaway-card .btn.so-takeaway-process-btn:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.so-takeaway-card .orders-item-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.so-takeaway-card .orders-item-line > strong {
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .so-takeaway-number {
+    width: 100%;
+    text-align: center;
+  }
+
+  .so-takeaway-pay-btn {
+    width: 100%;
+  }
+
+  .so-takeaway-statusbar {
+    gap: 4px;
+  }
+
+  .so-takeaway-statusbar span {
+    gap: 4px;
+    min-height: 112px;
+    padding: 9px 4px;
+    font-size: 0.64rem;
+  }
+
+  .so-takeaway-statusbar i {
+    width: 26px;
+    height: 26px;
+    font-size: 0.78rem;
+  }
+
+  .so-takeaway-statusbar small {
+    font-size: 0.56rem;
+    line-height: 1.2;
+  }
+}
+
+/* Ikon asik: warm paper illustration, rounded outlines and a soft success seal. */
+.so-takeaway-result-heading .so-takeaway-success-icon.icon-asik { flex-basis: 58px; width: 58px; height: 58px; border-radius: 0; background: transparent; box-shadow: none; }
+.so-takeaway-success-icon.icon-asik svg { display: block; width: 58px; height: 58px; filter: drop-shadow(0 3px 5px #092f5620); }
+
+/* Keep the table reminder immediately visible below the success header. */
+.fresin-so-success .fresin-so-table-notice { display: grid; grid-template-columns: 43px minmax(0, 1fr); align-items: center; gap: 11px; padding: 14px; border: 1px solid #bcd1e9; border-left: 4px solid #d9ae65; border-radius: 18px; background: linear-gradient(120deg, #e2edfc, #f2f7ff); box-shadow: 0 7px 16px #214d7b0d, inset 0 1px 0 #fff; text-align: left; }
+.fresin-so-table-notice-icon { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid #efdcba; border-radius: 14px; background: #fff3dc; }
+.fresin-so-table-notice-icon svg { width: 35px; height: 35px; }
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning { margin: 0; color: #1d5182; font-size: 13px; line-height: 1.4; font-weight: 750; }
+.fresin-so-success .fresin-so-table-notice .self-order-success-warning-hint { margin: 4px 0 0; color: #617b96; font-size: 11px; line-height: 1.55; }
+
+.so-takeaway-whatsapp-confirm,
+.so-takeaway-whatsapp-chat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.so-takeaway-whatsapp-chat {
+  color: #237449;
+}
+.so-takeaway-whatsapp-number { white-space: nowrap; }
+
+.so-takeaway-payment .so-takeaway-pickup-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #f2cbc7;
+  border-radius: 16px;
+  background: #fff9f7;
+}
+
+.so-takeaway-pickup-picker h3 {
+  margin: 0 0 8px;
+  color: #571a22;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.so-takeaway-pickup-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #f2cbc7;
+  border-radius: 14px;
+  background: #fdf4f2;
+}
+
+.so-takeaway-pickup-choices button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #672631;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.so-takeaway-pickup-choices button[aria-pressed="true"] {
+  background: #ad1027;
+  color: #fff;
+}
+
+.so-takeaway-pickup-choices button:focus-visible {
+  outline: 2px solid #ad1027;
+  outline-offset: 2px;
+}
+
+.so-takeaway-pickup-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: #8c2032;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.so-takeaway-clock-column {
+  width: 58px;
+  text-align: center;
+}
+
+.so-takeaway-payment .so-takeaway-clock-column input {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid #f2cbc7;
+  border-radius: 11px;
+  background: #fff;
+  appearance: textfield;
+  touch-action: none;
+  cursor: ns-resize;
+  text-align: center;
+  color: #672631;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.so-takeaway-clock-column input::-webkit-inner-spin-button,
+.so-takeaway-clock-column input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.so-takeaway-clock-column:focus-within {
+  padding: 3px;
+  border: 1px solid #f2cbc7;
+  border-radius: 12px;
+  background: #fff3f1;
+}
+
+.so-takeaway-clock-option {
+  display: none;
+}
+
+.so-takeaway-clock-column:focus-within .so-takeaway-clock-option {
+  display: block;
+  width: 100%;
+  min-height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #8c4650;
+  font: 650 13px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.so-takeaway-clock-column:focus-within .so-takeaway-clock-option:hover,
+.so-takeaway-clock-column:focus-within .so-takeaway-clock-option:focus-visible {
+  background: #fae1de;
+}
+
+.so-takeaway-pickup-clock .so-takeaway-clock-zone {
+  color: #8c4650;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.fresin-so-success .so-takeaway-result-heading {
+  gap: 10px;
+  align-items: center;
+}
+
+.fresin-so-success .so-takeaway-result-heading > div:last-child {
+  min-width: 0;
+  padding-inline-end: 6px;
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-success-icon.icon-asik,
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-success-icon.icon-asik svg {
+  flex-basis: clamp(68px, 21vw, 84px);
+  width: clamp(68px, 21vw, 84px);
+  height: clamp(68px, 21vw, 84px);
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-status-highlight {
+  display: flex;
+  justify-content: flex-start;
+  margin: 5px 0 0;
+  text-align: left;
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-status-chip {
+  padding: 5px 8px;
+  white-space: normal;
+}
+
+.fresin-so-success .fresin-so-table-notice-icon {
+  border: 0;
+  background: transparent;
+}
+
+.fresin-so-success .fresin-so-table-notice-icon svg {
+  width: 48px;
+  height: 48px;
+}

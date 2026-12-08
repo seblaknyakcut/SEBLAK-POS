@@ -1,0 +1,138 @@
+.online-hours-settings { grid-column: 1 / -1; min-width: 0; padding: 18px; border: 1px solid #b9d8ce; border-radius: 20px; background: linear-gradient(135deg,#f2fcf8,#fff); color: #194d42; }
+.online-hours-settings header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+.online-hours-clock { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 14px; background: #e0f2e9; color: #168266; font-size: 30px; }
+.online-hours-settings h4 { margin: 0 0 4px; font-size: 17px; }
+.online-hours-settings p,.online-hours-settings small { margin: 0; color: #68867d; font-size: 12px; line-height: 1.6; }
+.online-hours-enable { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; font-size: 13px; font-weight: 650; }
+.online-hours-table-head,.online-hours-day { display: grid; grid-template-columns: minmax(95px,1.1fr) minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 8px; }
+.online-hours-table-head { padding: 0 0 7px; color: #6f8e84; font-size: 11px; }
+.online-hours-day { padding: 8px 0; border-top: 1px solid #dfede7; }
+.online-hours-day label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; }
+.online-hours-settings input[type=checkbox] { accent-color: #168266; width: 16px; height: 16px; flex: 0 0 auto; margin: 0; }
+.online-hours-day input[type=time] { box-sizing: border-box; min-width: 0; width: 100%; padding: 9px 6px; border: 1px solid #cee4dc; border-radius: 10px; background: #fff; color: #194d42; font: inherit; font-size: 12px; }
+.online-hours-day:not(:has(input[type=checkbox]:checked)) input[type=time] { opacity: .45; }
+.online-hours-settings > small { display: block; margin-top: 10px; }
+.online-hours-notice {
+  --hours-ink: #681322;
+  --hours-muted: #775451;
+  --hours-line: #edcfca;
+  --hours-tint: #fff2ed;
+  --hours-paper: #fff8f5;
+  --hours-accent: #9f0a1d;
+  --hours-action: linear-gradient(135deg, #bc152a, #9f0a1d);
+  --hours-glow: rgb(125 26 37 / .22);
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(380px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--hours-line);
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff, var(--hours-paper));
+  color: var(--hours-ink);
+  font: 500 14px/1.5 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 22px 64px var(--hours-glow);
+}
+.online-hours-notice::backdrop {
+  background: rgb(20 20 28 / .46);
+  backdrop-filter: blur(5px);
+}
+.online-hours-notice[open] { animation: onlineHoursAppear .2s ease-out; }
+.online-hours-notice * { box-sizing: border-box; }
+.online-hours-copy { padding: 27px 20px 21px; }
+.online-hours-emblem {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 22px;
+  background: var(--hours-action);
+  color: #fff9ef;
+  box-shadow: 0 7px 18px var(--hours-glow);
+}
+.online-hours-notice svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.online-hours-emblem svg { width: 40px; height: 40px; stroke-width: 1.8; }
+.online-hours-dismiss { position: absolute; top: 10px; right: 10px; margin: 0; }
+.online-hours-dismiss button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--hours-accent);
+  cursor: pointer;
+}
+.online-hours-dismiss button:hover { background: var(--hours-tint); }
+.online-hours-dismiss button:focus-visible { outline: 2px solid var(--hours-accent); outline-offset: 2px; }
+.online-hours-copy h2 {
+  margin: 0 0 5px;
+  outline: none;
+  color: var(--hours-ink);
+  font-size: clamp(20px, 6vw, 25px);
+  font-weight: 800;
+  letter-spacing: -.45px;
+  line-height: 1.2;
+}
+.online-hours-copy > p { margin: 0; color: var(--hours-muted); font-size: 13px; }
+.online-hours-details {
+  margin-top: 19px;
+  overflow: hidden;
+  border: 1px solid var(--hours-line);
+  border-radius: 17px;
+  background: var(--hours-tint);
+  text-align: left;
+}
+.online-hours-schedule-chip, .online-hours-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  color: var(--hours-accent);
+}
+.online-hours-next { border-top: 1px solid var(--hours-line); }
+.online-hours-chip-label, .online-hours-next span {
+  display: block;
+  color: var(--hours-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.online-hours-schedule-chip strong, .online-hours-next strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--hours-ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+.online-hours-copy > .online-hours-closing {
+  margin: 15px 0 0;
+  color: var(--hours-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@keyframes onlineHoursAppear {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .online-hours-notice[open] { animation: none; }
+}
