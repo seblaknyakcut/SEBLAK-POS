@@ -5,9 +5,7 @@ Aplikasi kasir baru yang dibuat dari referensi `Kasirin Fresin POS` tanpa mengub
 Fitur yang dipangkas dari aplikasi ini:
 
 - Halaman dapur
-- Self order
 - Delivery
-- Take away lewat aplikasi self order
 
 Fitur utama yang tetap tersedia:
 
@@ -48,5 +46,12 @@ Supabase:
 
 - Terapkan `supabase/migrations/20261207_merchant_stock.sql` setelah skema Seblak POS. Migrasi menyalin stok lama ke merchant utama dan tidak menyalin saldonya ke merchant lain.
 - Kasir mengelola stok merchant sendiri. Owner memilih merchant lewat halaman Stok. Pilihan Tersedia menjual tanpa batas jumlah, Menipis menetapkan sisa, dan Habis menghentikan penjualan. Add-on mempunyai pilihan Tersedia dan Habis.
-- Saat stok per merchant aktif, POS memerlukan koneksi untuk mengesahkan stok ketika menyimpan pesanan baru atau menambah item. Pemeriksaan dan pengurangan stok berjalan dalam satu transaksi database. Self Order pelanggan belum diaktifkan.
+- Saat stok per merchant aktif, POS memerlukan koneksi untuk mengesahkan stok ketika menyimpan pesanan baru atau menambah item. Pemeriksaan dan pengurangan stok berjalan dalam satu transaksi database.
 - Pesanan lama yang tertunda sebelum migrasi masih memakai jalur stok lama. Selesaikan antrean tersebut sebelum menerapkan migrasi agar saldo awal merchant utama sesuai dengan kondisi terbaru.
+
+## Self Order pelanggan
+
+- Buka `self-order.html?merchant=KODE_MERCHANT`. Tambahkan `&meja=A-1` untuk mengisi nomor meja dari tautan.
+- Menu menampilkan produk aktif di POS dengan harga katalog dan ketersediaan stok masing-masing merchant. Kasir harus membuka sesi merchant sebelum pelanggan bisa mengirim pesanan.
+- Pelanggan membayar di kasir. Pesanan masuk ke daftar Pesanan merchant yang dipilih dengan status Pesanan Baru dan Belum dibayar.
+- Terapkan `supabase/migrations/20261208_merchant_self_order.sql` setelah migrasi stok per merchant. Supabase memeriksa harga dan ketersediaan serta menyimpan pesanan dan perubahan stok dalam satu transaksi.
