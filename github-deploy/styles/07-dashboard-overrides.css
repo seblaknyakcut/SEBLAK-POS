@@ -2934,12 +2934,12 @@
 }
 
 .profit-shift-balance.is-balanced {
-  background: rgba(6, 78, 59, .5);
+  background: #064e3b;
   box-shadow: inset 0 0 0 1px rgba(220, 252, 231, .25);
 }
 
 .profit-shift-balance.is-different {
-  background: rgba(127, 29, 29, .48);
+  background: #9f231f;
   box-shadow: inset 0 0 0 1px rgba(254, 202, 202, .28);
 }
 

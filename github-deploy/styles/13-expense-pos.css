@@ -1,0 +1,38 @@
+.expense-shell{max-width:920px;margin:auto;min-width:0}
+#expense-frame{display:block;width:100%;height:calc(100dvh - 143px);min-height:360px;border:0}
+.expense-shell .dashboard-merchant-filter{display:grid;grid-template-columns:26px auto minmax(0,1fr);gap:6px;align-items:center;background:linear-gradient(105deg,#edfcf6,#dbf5ec);border:1px solid #aee1d1;padding:3px 4px 3px 7px;border-radius:999px;position:relative;z-index:3;margin-bottom:10px}
+#merchantForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#merchantForm>label:first-of-type,#merchantForm>.staff-access-panel{grid-column:1/-1}
+#merchantForm>label{font-size:13px;font-weight:700;display:grid;gap:6px;min-width:0}
+#merchantForm .input{min-width:0;width:100%;height:42px;padding:0 10px;font-size:14px}
+#merchantForm .staff-access-chips{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:560px){
+ #merchantForm{grid-template-columns:minmax(0,1fr);gap:9px}
+ #merchantForm .staff-access-panel,#merchantForm .staff-access-row{min-width:0;padding:6px}
+ .merchant-list .merchant-member-card{grid-template-columns:34px minmax(0,1fr) auto auto;gap:6px}
+ .merchant-list .merchant-member-card .btn{padding-inline:9px}
+ .merchant-list .merchant-member-card small{white-space:normal;overflow-wrap:anywhere}
+ .view-settings .staff-title-action{min-width:0;width:auto}
+ #expense-frame{height:calc(100dvh - 121px)}
+}
+@media(max-width:380px){
+ .view-settings .staff-member-card{grid-template-columns:32px minmax(0,1fr) auto auto;gap:4px}
+ .view-settings .staff-member-card>.btn{min-width:0;padding-inline:7px;font-size:12px}
+}
+.merchant-list .merchant-member-card.editing{border-color:#52b699}
+#merchantForm,.operator-list{grid-column:1/-1;min-width:0;width:100%}
+#merchantForm{padding:10px 2px;gap:9px;border-block:1px solid #daebe6}
+#merchantForm footer,.operator-list footer{grid-column:1/-1;display:flex;justify-content:flex-end;gap:7px}
+.operator-list{background:#f2faf7;border-radius:10px;padding:6px 10px;color:#125440}
+.operator-list header,.operator-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;font-size:13px;font-weight:700}
+.operator-row{border-top:1px solid #d7ebe3;font-weight:500;overflow-wrap:anywhere}
+.operator-list button{background:transparent;color:#076c54;font:inherit;font-weight:700;border:0;border-radius:7px;cursor:pointer;min-height:31px;padding:4px 7px}
+.operator-list button:hover,.operator-list header button{background:#dbf2e9}
+.operator-list form:not([hidden]){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px;margin:6px 0}
+.operator-list label{min-width:0;font-size:12px;font-weight:700}
+.operator-list input{width:100%;min-width:0;background:white;border:1px solid #c9ded6;padding:7px 8px;border-radius:8px;display:block;font-size:14px;margin-top:3px;height:38px}
+.operator-list small[role]{grid-column:1/-1;color:#aa2424}
+.operator-list small:empty{display:none}
+.operator-list footer button{font-size:13px;padding-inline:12px}
+.operator-list footer button[type=submit]{background:#08745c;color:white}
+@media(max-width:380px){.operator-list{padding:5px 7px}.operator-list input{font-size:13px;padding-inline:5px}}

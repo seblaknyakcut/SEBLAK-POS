@@ -1,0 +1,2670 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengeluaran Kasir</title>
+  <link rel="stylesheet" href="../styles/expenses.css">
+  <script src="../assets/chart.umd.js"></script>
+<script>
+ const outlet = new URLSearchParams(location.search).get('outlet');
+ const prefix = parent.expensePrefix(outlet);
+ const menu = new URLSearchParams(location.search).get("menu");
+ const reportMode = menu === "expenseReports";
+ window.LOCAL_CASHIERS = menu === "expenses" && parent.expenseAccess(outlet, menu) ? parent.expenseOperators(outlet).map(u => u.name) : [];
+ const html = parent.escapeHtml;
+
+ </script>
+
+  <style>
+
+   .gradient-primary {
+    background: linear-gradient(135deg, #0d735b 0%, #0a624e 100%);
+}
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .card-modern {
+            box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .input-modern {
+            border: 2px solid #e5e7eb;
+            font-weight: 700;
+        }
+        
+        .input-modern:focus {
+            border-color: #0d735b;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
+            outline: none;
+        }
+        
+        .badge-modern {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .collapsible-content.open {
+            max-height: 5000px;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+    </style>
+
+<style>
+@media (max-width: 767px) {
+  #app .shift-active {padding:12px}
+  .shift-active .card-modern {padding:16px;border-radius:18px;margin-bottom:14px}
+  .shift-active .shift-summary {padding:12px}
+  .shift-summary > .flex {gap:6px;margin-bottom:12px}
+  .shift-summary > .flex > div {flex-wrap:wrap;gap:6px;min-width:0}
+  .shift-summary h2 {width:100%;font-size:20px;line-height:1.25}
+  .shift-active .badge-modern {padding:4px 8px;font-size:12px;line-height:16px;overflow-wrap:anywhere}
+  .shift-summary button {padding:10px 12px;font-size:13px;white-space:nowrap;min-height:44px}
+  .shift-summary .grid {gap:8px}
+  .shift-summary .grid > div {padding:12px 4px;overflow-wrap:anywhere}
+  .shift-summary .grid p:first-child {font-size:12px;margin-bottom:4px}
+  .shift-summary .grid p:last-child {font-size:clamp(15px,4.4vw,22px);line-height:1.3}
+  .shift-active h3 {font-size:18px;line-height:1.35;margin-bottom:14px}
+  .shift-active .glass-effect .grid {gap:10px;margin-bottom:12px}
+  .shift-active label {font-size:13px;margin-bottom:4px}
+  .shift-active .input-modern {font-size:16px;padding-block:9px;min-height:44px}
+  .shift-active .gradient-primary {font-size:16px;padding-block:11px}
+  .shift-active .shift-entry {padding:10px}
+  .shift-entry > div {gap:8px}
+  .shift-entry > div > div:first-child {display:flex;flex-wrap:wrap;gap:4px 7px;min-width:0}
+  .shift-entry span:first-child {font-size:12px}
+  .shift-entry .flex-1 p {order:-1;width:100%;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+  .shift-entry > div > :last-child {gap:6px;flex-shrink:0}
+  .shift-entry .font-black {font-size:15px;line-height:1.35;white-space:nowrap}
+  .shift-entry button {width:40px;height:40px;flex:none}
+}
+@media (max-width: 379px) {
+  .shift-active .glass-effect {padding:12px}
+  .shift-entry > div {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  .shift-entry > div > :last-child {justify-content:space-between}
+}
+</style>
+<style>
+@media(max-width:767px){
+  #app .card-modern:has(> .admin-fields),#app .card-modern:has(> .period-trigger){padding:clamp(14px,5vw,24px)}
+  #app .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .admin-fields>div:first-child{grid-column:1/-1}
+  .admin-fields>div{min-width:0}
+  .admin-fields #expenseAmount{padding-left:36px;padding-right:6px}
+  .admin-fields .relative span{left:10px}
+  .admin-fields #expenseCategory{padding-inline:6px;font-size:14px}
+  .admin-fields .input-modern{height:48px}
+}
+.period-trigger{display:flex;width:100%;align-items:center;justify-content:space-evenly;gap:5px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:14px;padding:10px 4px;margin-bottom:16px;text-align:left;font-size:12px;color:#475569;font-weight:600}
+.period-trigger b{display:block;color:#0f172a;font-size:clamp(12px,3.5vw,16px)}
+#reportCalendar{margin:auto;width:min(390px,calc(100vw - 20px));max-width:none;max-height:95dvh;padding:16px;border-radius:22px;color:#14213d;background:white;box-shadow:0 20px 60px #0f172a33}
+#reportCalendar::backdrop{background:#0f172a80;backdrop-filter:blur(3px)}
+.cal-row + .cal-row{margin-top:10px}
+.cal-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-row button{border-radius:12px;background:#e8f8f3;color:#0a624e;font-size:24px;min-width:38px;min-height:38px}
+#calDays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:4px;margin:12px 0 16px;font-size:14px;font-weight:600}
+#calDays span{font-size:12px;color:#64748b;padding-bottom:6px}
+#calDays button{height:40px;border-radius:10px}
+#calDays button[aria-current]{box-shadow:inset 0 0 0 1px #43b196}
+#calDays button.inside{background:#d8f6ed;color:#0c5849;border-radius:0}
+#calDays button.edge,.cal-actions button:last-child{background:#0a624e;color:white}
+#calDays button:hover{box-shadow:inset 0 0 0 2px #43b196}
+.cal-actions button{font-size:14px;font-weight:700;padding:10px 14px}
+</style>
+<link rel="stylesheet" href="../styles/expense-theme.css?v=10">
+</head>
+ <body>
+  <div id="app" class="min-h-full"></div>
+  <script>
+   
+        const defaultConfig = {
+            app_title: "Pengeluaran Kasir",
+            shift1_label: "Kasir Shift 1",
+            shift2_label: "Kasir Shift 2",
+            admin_label: "Laporan Admin"
+        };
+   
+       ///Variabel Global///
+        const CATEGORIES = ["Bahan Baku", "Operasional"];
+
+        let currentView = 'home';
+
+        let currentShift = null;
+        let currentCashier = null;
+
+        let expenses = [];
+   let shiftHistory = [];
+        let shiftData = {
+            shift1: { status: 'available', startCash: 0, endCash: 0, cashier: null },
+            shift2: { status: 'available', startCash: 0, endCash: 0, cashier: null }
+        };
+        let selectedPeriodStart = null;
+        let selectedPeriodEnd = null;
+        let searchQuery = '';
+        let chartInstance = null;
+        let chartVisibleData = Object.fromEntries(CATEGORIES.map(cat => [cat, true]));
+
+
+
+let backendState = 'idle';
+
+let activeShiftDetected = false;
+
+function normalizeExpenses() {
+  expenses = expenses.map(e => {
+    let raw = e.createdAt || e.timestamp;
+    let iso = null;
+
+    if (typeof raw === 'string') {
+      let v = raw.trim();
+
+      // "YYYY-MM-DD HH:mm:ss" → ISO UTC
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v)) {
+        v = v.replace(' ', 'T') + 'Z';
+      }
+
+      // "YYYY-MM-DDTHH:mm:ss" → paksa UTC
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(v)) {
+        v = v + 'Z';
+      }
+
+      const d = new Date(v);
+      if (!isNaN(d.getTime())) {
+        iso = d.toISOString();
+      }
+    }
+
+    // number timestamp
+    if (!iso && typeof raw === 'number') {
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        iso = d.toISOString();
+      }
+    }
+
+    // fallback terakhir
+    if (!iso) {
+      iso = new Date().toISOString();
+    }
+
+    return {
+      ...e,
+      createdAt: iso,
+      timestamp: iso   // INI KUNCI UTAMA
+    };
+  });
+}
+
+function readShift(id) {
+  return JSON.parse(localStorage.getItem(prefix + 'shifts:' + id));
+}
+const readRecords = table => parent.expenseRecords(outlet, table);
+function writeRecord(table, id, row) {
+  if (!parent.expenseAccess(outlet, menu)) return false;
+  try {
+    parent.saveExpenseRecord(outlet, table + ':' + id, row);
+    return true;
+  } catch {
+    showNotification('Gagal menyimpan. Periksa ruang penyimpanan perangkat.', 'error');
+    return false;
+  }
+}
+
+       function formatRupiah(value) {
+            if (!value) return '';
+            const number = value.toString().replace(/[^0-9]/g, '');
+            return number.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function parseRupiah(value) {
+            return /^\d{1,3}(\.\d{3})*$|^\d+$/.test(value) ? Number(value.replace(/\./g, '')) : NaN;
+        }
+
+   function safeISODate(value) {
+  if (!value) return null;
+
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return null;
+
+  return d.toISOString();
+}
+
+function dateKeyFromValue(value) {
+  const iso = safeISODate(value);
+  return iso ? reportDayKey(new Date(iso)) : null;
+}
+
+function mapExpenseFromDb(row) {
+  const createdAt = row.created_at || row.createdAt || row.timestamp || null;
+  return {
+    id: row.id,
+    tanggal: row.tanggal || dateKeyFromValue(createdAt),
+    shift: row.shift,
+    sessionId: row.session_id || row.sessionId,
+    cashier: row.cashier,
+    expense_name: row.expense_name,
+    category: row.category,
+    amount: Number(row.amount || 0),
+    createdAt,
+    timestamp: createdAt
+  };
+}
+
+function mapShiftFromDb(row) {
+  return {
+    tanggal: row.tanggal || dateKeyFromValue(row.opened_at || row.closed_at),
+    shift: row.shift,
+    cashier: row.cashier,
+    startCash: Number(row.cash_start || 0),
+    endCash: Number(row.cash_end || 0),
+    status: row.status || 'available',
+    openedAt: row.opened_at || null,
+    closedAt: row.closed_at || null,
+    sessionId: row.session_id || row.sessionId
+  };
+}
+
+function getShiftSortTimestamp(s) {
+  const raw = s?.closedAt || s?.openedAt || s?.tanggal || '';
+  const parsed = new Date(raw);
+  if (!isNaN(parsed.getTime())) return parsed.getTime();
+  const fallback = new Date(s?.tanggal || 0);
+  return isNaN(fallback.getTime()) ? 0 : fallback.getTime();
+}
+
+function deriveShiftDataFromHistory(history) {
+  const today = dateKeyFromValue(new Date());
+  const next = {
+    shift1: { status: 'available', startCash: 0, endCash: 0, cashier: null },
+    shift2: { status: 'available', startCash: 0, endCash: 0, cashier: null }
+  };
+
+  ['shift1', 'shift2'].forEach(shift => {
+    const records = history
+      .filter(s => s.shift === shift)
+      .sort((a, b) => getShiftSortTimestamp(b) - getShiftSortTimestamp(a));
+    const openRecord = records.find(s => String(s.status).toLowerCase() === 'open');
+    const latest = openRecord || records[0];
+    if (!latest) return;
+
+    if (String(latest.status).toLowerCase() === 'open') {
+      next[shift] = { ...latest, status: 'open' };
+      return;
+    }
+
+    if (latest.tanggal === today && String(latest.status).toLowerCase() === 'closed') {
+      next[shift] = { ...latest, status: 'closed' };
+    }
+  });
+
+  return next;
+}
+
+function expenseToDb(expense) {
+  const createdAt = safeISODate(expense.createdAt || expense.timestamp || new Date());
+  return {
+    id: expense.id,
+    tanggal: dateKeyFromValue(createdAt),
+    shift: expense.shift,
+    session_id: expense.sessionId,
+    cashier: expense.cashier,
+    expense_name: expense.expense_name,
+    category: expense.category,
+    amount: Number(expense.amount || 0),
+    created_at: createdAt
+  };
+}
+
+function shiftOpenToDb(payload) {
+  const openedAt = safeISODate(payload.openedAt || new Date());
+  return {
+    tanggal: dateKeyFromValue(openedAt),
+    shift: payload.shift,
+    cashier: payload.cashier,
+    cash_start: Number(payload.startCash || 0),
+    cash_end: null,
+    status: 'open',
+    opened_at: openedAt,
+    closed_at: null,
+    session_id: payload.sessionId
+  };
+}
+
+let appReady = false;
+
+async function init() {
+
+  if (!["expenses","expenseReports"].includes(menu) || !parent.expenseAccess(outlet, menu)) {
+    document.getElementById("app").textContent = "Akses ditolak";
+    return;
+  }
+  await loadBackendData();
+  if (backendState !== "ready") {
+    document.getElementById("app").textContent = "Penyimpanan lokal tidak dapat dibaca.";
+    return;
+  }
+  if (reportMode) {
+    currentView = currentShift = "admin";
+    shiftData.admin = {status:"open", cashier:parent.activeStaff().name, sessionId:"ADMIN-"+Date.now(), openedAt:new Date().toISOString()};
+  }
+  renderCurrentView();
+
+}
+
+function getActiveShift() {
+  if (shiftData?.shift1?.status === 'open') return 'shift1';
+  if (shiftData?.shift2?.status === 'open') return 'shift2';
+  return null;
+}
+
+   function showShiftWarning(shift) {
+
+  closeShiftWarning();
+
+  const shiftInfo = shiftData[shift];
+
+  const modal = document.createElement('div');
+  modal.id = 'shiftWarningModal';
+
+  modal.innerHTML = `
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+
+      <div class="relative glass-effect card-modern rounded-3xl p-8 w-full max-w-md animate-slide-in text-center">
+        ${currentView === 'home' ? '<button type="button" onclick="closeShiftWarning()" aria-label="Tutup dialog" class="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-blue-600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}
+
+        <div class="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+          ⚠
+        </div>
+
+        <h2 class="text-2xl font-black text-gray-800 mb-2">
+          Shift Sedang Berjalan
+        </h2>
+
+        <p class="text-gray-600 font-semibold mb-6">
+          ${shift === 'shift1' ? 'Shift 1' : 'Shift 2'} sedang aktif<br>
+          Kasir: ${html(shiftInfo?.cashier || '-')}
+        </p>
+
+        <div class="flex flex-col gap-3">
+
+          <input type="password" inputmode="numeric" aria-label="PIN kasir aktif" id="resumePin" placeholder="PIN kasir aktif" class="input-modern w-full rounded-xl px-4 py-3">
+          <button
+            onclick="continueActiveShift('${shift}')"
+            class="gradient-primary text-white py-4 rounded-xl font-bold text-lg shadow-lg"
+          >
+            Lanjutkan Shift
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+   function closeShiftWarning() {
+  const el = document.getElementById('shiftWarningModal');
+  if (el) el.remove();
+}
+   
+async function continueActiveShift(shift) {
+  const pin = document.getElementById('resumePin').value;
+  const cashier = shiftData[shift].cashier;
+  if (!await parent.verifyExpenseOperator(outlet, cashier, pin)) return showNotification('PIN salah', 'error');
+  currentCashier = cashier;
+  closeShiftWarning();
+  currentShift = shift;
+  currentView = shift;
+
+  renderCurrentView();
+}
+
+async function loadBackendData() {
+  try {
+    const expenseRows = readRecords('expenses'), shiftRows = readRecords('shifts');
+
+    expenses = expenseRows.map(mapExpenseFromDb);
+
+    shiftHistory = (shiftRows || []).map(mapShiftFromDb);
+    shiftData = deriveShiftDataFromHistory(shiftHistory);
+
+    backendState = 'ready';
+  } catch (err) {
+    backendState = 'error';
+    console.error('Backend load failed', err);
+  }
+}
+
+   function getLastShift(shift) {
+  return shiftHistory
+    .filter(s =>
+      s.shift === shift &&
+      String(s.status).toLowerCase() === 'closed'
+    )
+    .sort((a,b)=> new Date(b.closedAt) - new Date(a.closedAt))[0] || null;
+}
+
+function renderCurrentView() {
+  const app = document.getElementById('app');
+
+  // =====================
+  // HOME
+  // =====================
+  if (currentView === 'home') {
+    app.innerHTML = renderHomeScreen();
+    updateHomeClock();
+
+    return;
+  }
+
+  // =====================
+  // SHIFT
+  // =====================
+  if (currentView === 'shift1' || currentView === 'shift2') {
+
+  // pastikan shiftHistory sudah ada
+  if (backendState === 'idle' && navigator.onLine) {
+    loadBackendData().then(() => { if (backendState === 'error') backToHome(); });
+    return;
+  }
+
+  if (currentShift && shiftData[currentShift]) {
+    app.innerHTML = renderShiftScreen();
+
+    requestAnimationFrame(() => {
+      initExpenseSuggestion();
+    });
+
+    return;
+  }
+
+    currentView = 'home';
+    app.innerHTML = renderHomeScreen();
+    updateHomeClock();
+
+    return;
+  }
+
+  // =====================
+  // ADMIN (FINAL – STABIL)
+  // =====================
+  if (currentView === 'admin' && reportMode) {
+    app.innerHTML = renderAdminScreen();
+    initExpenseSuggestion();
+    if (selectedPeriodStart && selectedPeriodStart !== selectedPeriodEnd) requestAnimationFrame(createChart);
+  }
+}
+
+        function updateHomeClock() {
+            const date = document.getElementById('home-date');
+            if (!date) return;
+            const now = new Date();
+            const timeZone = 'Asia/Jakarta';
+            date.textContent = now.toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric', timeZone});
+            document.getElementById('home-time').textContent = now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', timeZone}) + ' WIB';
+        }
+        setInterval(updateHomeClock, 1000);
+
+function renderHomeScreen() {
+  const active = getActiveShift();
+  const today = dateKeyFromValue(new Date());
+  const daily = expenses.filter(e => e.shift !== "admin" && dateKeyFromValue(e.createdAt) === today);
+  const amount = daily.reduce((sum, e) => sum + e.amount, 0);
+  const card = (key, label, hours, icon) => {
+    const info = shiftData[key];
+    const closed = info.status === "closed";
+    const running = key === active;
+    const disabled = closed || (active && !running) || !window.LOCAL_CASHIERS.length;
+    const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? "Belum ada kasir" : disabled ? "Menunggu" : "Tersedia";
+    return `<article class="shift-box ${key}">
+      <header><span class="shift-symbol"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
+      <div><h2>${label}</h2><p>${hours} WIB</p></div>
+      <span class="shift-state">${status}</span></header>
+      ${info.cashier ? `<p class="operator-name">Kasir · ${html(info.cashier)}</p>` : ""}
+      <button class="shift-go" onclick="selectShift('${key}')" ${disabled ? "disabled" : ""}>
+      ${closed ? "Shift selesai" : running ? "Lanjutkan " + label : "Buka " + label}
+      ${disabled ? "" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'}</button>
+    </article>`;
+  };
+  return `<main class="expense-home">
+    <section class="day-spend">
+      <div><span>Pengeluaran kasir hari ini</span><strong>Rp ${amount.toLocaleString("id-ID")}</strong></div>
+      <div class="day-clock"><span id="home-date"></span><b id="home-time"></b></div>
+      <footer>${daily.length} catatan <span>Sinkronkan lewat Penjualan</span></footer>
+    </section>
+    <div class="shift-title"><h1>Shift kasir</h1></div>
+    ${!window.LOCAL_CASHIERS.length ? '<p class="setup-note">Minta Owner atau Admin menambahkan kasir di Settings › User.</p>' : ""}
+    <section class="shift-grid">
+      ${card("shift1", "Shift 1", "13.00 – 18.30", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')}
+      ${card("shift2", "Shift 2", "18.30 – 23.00", '<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>')}
+    </section>
+  </main>`;
+}
+
+        function renderShiftScreen() {
+         normalizeExpenses();
+            const config = defaultConfig;
+            const shiftLabel = currentShift === 'shift1' ? (config.shift1_label || defaultConfig.shift1_label) : (config.shift2_label || defaultConfig.shift2_label);
+            const shiftInfo = shiftData[currentShift];
+            
+            if (shiftInfo.status === 'available') {
+                return renderShiftLogin();
+            }
+            
+            const today = dateKeyFromValue(new Date());
+
+const shiftExpenses = expenses.filter(e =>
+  e.sessionId === shiftData[currentShift]?.sessionId &&
+  e.createdAt
+);
+
+            const totalExpense = shiftExpenses.reduce((sum, e) => sum + e.amount, 0);
+ const prevShiftExpenses = currentShift === 'shift2'
+  ? expenses.filter(e => {
+      if (e.shift !== 'shift1') return false;
+      if (!e.createdAt) return false;
+
+      return dateKeyFromValue(e.createdAt) === today;
+    })
+  : [];
+
+            return `
+                <div class="shift-active min-h-full p-6">
+                    <div class="max-w-6xl mx-auto">
+                        <div class="shift-summary gradient-primary card-modern rounded-3xl p-6 mb-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <div class="flex items-center gap-4">
+                                    <h2 class="text-3xl font-black text-white">${shiftLabel}</h2>
+                                    <span class="badge-modern bg-white bg-opacity-20 text-white border border-white border-opacity-30">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>${html(currentCashier || shiftInfo.cashier)}
+                                    </span>
+                                    <span class="badge-modern bg-white bg-opacity-20 text-white border border-white border-opacity-30">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${shiftInfo.openedAt 
+    ? new Date(shiftInfo.openedAt).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'}) 
+    : '--:--'}
+
+                                    </span>
+                                </div>
+                                <button onclick="closeShift()" class="bg-white text-emerald-800 hover:bg-gray-100 px-6 py-3 rounded-xl font-bold shadow-lg transition-all">
+                                    Tutup Shift
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-emerald-800 rounded-xl p-6 text-white text-center">
+                                    <p class="text-sm md:text-base font-bold mb-2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M5.5 12h.5m12 0h.5"/></svg>Kas Awal</p>
+                                    <p class="text-2xl md:text-3xl lg:text-4xl font-black">Rp ${shiftInfo.startCash.toLocaleString('id-ID')}</p>
+                                </div>
+                                <div class="bg-emerald-800 rounded-xl p-6 text-white text-center">
+                                    <p class="text-sm md:text-base font-bold mb-2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M11 13 21 3m-7 0h7v7"/></svg>Pengeluaran</p>
+                                    <p class="text-2xl md:text-3xl lg:text-4xl font-black">Rp ${totalExpense.toLocaleString('id-ID')}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="shift-panel glass-effect card-modern rounded-3xl p-8 mb-6">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Tambah Pengeluaran</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nama Pengeluaran</label>
+                                    <input type="text" id="expenseName" placeholder="Cth: Air RO, Gas" class="input-modern w-full rounded-xl px-4 py-3">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nominal</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+                                        <input type="text" id="expenseAmount" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Kategori</label>
+                                    <select id="expenseCategory" class="input-modern w-full rounded-xl px-4 py-3">
+                                        <option value="">Pilih kategori</option>
+                                        ${CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                            <button onclick="addExpense()" class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all">
+                                Tambah Pengeluaran
+                            </button>
+                        </div>
+                        
+                        <div class="shift-panel glass-effect card-modern rounded-3xl p-8 mb-6">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Pengeluaran ${shiftLabel}</h3>
+                            ${shiftExpenses.length === 0 ? `
+                                <div class="text-center py-12">
+                                    <p class="text-lg font-semibold text-gray-400">Belum ada pengeluaran</p>
+                                </div>
+                            ` : `
+                                <div class="space-y-3">
+                                    ${shiftExpenses.map(exp => `
+                                        <div data-expense-id="${exp.id}" class="shift-entry bg-white rounded-xl p-4 border border-gray-200">
+                                            <div class="flex items-center justify-between gap-4">
+                                                <div class="flex items-center gap-3 flex-1">
+                                                    <span class="text-base font-bold text-gray-500">${new Date(exp.createdAt).toLocaleTimeString('id-ID', {
+  hour: '2-digit',
+  minute: '2-digit'
+})
+}</span>
+                                                    <span class="badge-modern bg-emerald-100 text-emerald-800">${exp.category}</span>
+                                                    <p class="font-bold text-lg text-gray-800">${html(exp.expense_name)}</p>
+                                                </div>
+                                                <div class="flex items-center gap-3">
+                                                    <p class="text-xl font-black text-emerald-800">Rp ${exp.amount.toLocaleString('id-ID')}</p>
+                                                    <button onclick="event.stopPropagation(); deleteExpenseFromAdmin('${exp.id}')" class="w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg">
+                                                        <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+                        
+                        ${prevShiftExpenses.length > 0 ? `
+                        <div class="glass-effect card-modern rounded-3xl p-8">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6">👁Riwayat Shift 1 (Hanya Lihat)</h3>
+                            <div class="space-y-3">
+                                ${prevShiftExpenses.map(exp => `
+                                    <div class="shift-entry bg-white rounded-xl p-4 border border-gray-200">
+                                        <div class="flex items-center justify-between gap-4">
+                                            <div class="flex items-center gap-3 flex-1">
+                                                <span class="text-base font-bold text-gray-500">${new Date(exp.timestamp).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})}</span>
+                                                <span class="badge-modern bg-emerald-100 text-emerald-800">${exp.category}</span>
+                                                <p class="font-bold text-lg text-gray-800">${html(exp.expense_name)}</p>
+                                            </div>
+                                            <p class="text-xl font-black text-emerald-800">Rp ${exp.amount.toLocaleString('id-ID')}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderShiftLogin() {
+         const today = dateKeyFromValue(new Date());
+
+const lastShift1 = shiftHistory
+  .filter(s =>
+    s.shift === 'shift1' &&
+    s.status === 'closed' &&
+    s.tanggal === today
+  )
+  .sort((a,b)=> new Date(b.closedAt) - new Date(a.closedAt))[0] || null;
+            const config = defaultConfig;
+            const shiftLabel = currentShift === 'shift1' ? (config.shift1_label || defaultConfig.shift1_label) : (config.shift2_label || defaultConfig.shift2_label);
+            
+            return `
+                <div class="min-h-full flex items-center justify-center p-6">
+                    <div class="w-full max-w-lg glass-effect card-modern rounded-3xl p-8 animate-slide-in">
+                        <button onclick="backToHome()" class="mb-6 text-base font-bold flex items-center gap-2 text-emerald-800 hover:text-emerald-800">
+                            ← Kembali
+                        </button>
+                        
+                        <div class="text-center mb-8">
+                            <div class="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <h2 class="text-3xl font-black text-gray-800 mb-2">${shiftLabel}</h2>
+                            <p class="text-gray-500 font-medium">Silakan login untuk memulai shift</p>
+                        </div>
+                        
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Pilih Kasir</label>
+<select id="cashierSelect" class="input-modern w-full rounded-xl px-4 py-3">
+  <option value="">Pilih Kasir</option>
+
+  ${window.LOCAL_CASHIERS
+
+    .map(u => `
+      <option value="${html(u)}">${html(u)}</option>
+    `).join('')}
+</select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">PIN</label>
+                                <input type="password" id="cashierPin" placeholder="Masukkan PIN Kasir" class="input-modern w-full rounded-xl px-4 py-3">
+                            </div>
+                            
+                            ${currentShift === 'shift2' && getLastShift('shift1') ? `
+                            <div class="gradient-primary rounded-2xl p-5 text-white">
+                                <p class="text-sm font-bold opacity-90 mb-1">Kas Akhir Shift 1</p>
+                                <p class="text-3xl font-black mb-3">Rp ${getLastShift('shift1').endCash.toLocaleString('id-ID')}</p>
+                                <button onclick="useShift1EndCash(getLastShift('shift1').endCash)" class="w-full bg-white text-emerald-800 py-3 rounded-xl font-bold hover:bg-gray-50">
+                                    Gunakan Kas Akhir Shift 1
+                                </button>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Atau Masukkan Kas Awal Manual</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+                                    <input type="text" id="startCash" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                </div>
+                            </div>
+                            ` : `
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Kas Awal</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+                                    <input type="text" id="startCash" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                </div>
+                            </div>
+                            `}
+                            
+                            <button
+  id="startShiftBtn"
+  onclick="loginShift()"
+  class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all"
+>
+  Mulai Shift
+</button>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+function renderAdminDeleteButton(exp) {
+  if (!exp || !exp.id) return '';
+
+  return `
+    <button
+      type="button"
+      onclick="event.stopPropagation(); deleteExpenseFromAdmin('${exp.id}')"
+      class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black shrink-0 transition-all"
+      title="Hapus pengeluaran"
+    >
+      ✕
+    </button>
+  `;
+}
+
+function deleteExpenseFromAdmin(id) {
+  if (!id) return;
+  showAdminDeleteConfirm(id);
+}
+
+function showAdminDeleteConfirm(id) {
+  if (!id) return;
+
+  document.getElementById('adminDeleteConfirm')?.remove();
+
+  const exp = expenses.find(e => e.id === id) || {};
+  const name = exp.expense_name || 'Pengeluaran ini';
+  const amount = Number(exp.amount || 0).toLocaleString('id-ID');
+  const category = exp.category || '-';
+
+  const modal = document.createElement('div');
+  modal.id = 'adminDeleteConfirm';
+  modal.className = 'fixed inset-0 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center z-50 p-4';
+  modal.onclick = closeAdminDeleteConfirm;
+
+  modal.innerHTML = `
+    <div
+      class="w-full max-w-sm glass-effect card-modern rounded-3xl overflow-hidden animate-slide-in border border-white/40"
+      onclick="event.stopPropagation()"
+    >
+      <div class="gradient-primary p-5 text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-28 h-28 bg-white/10 rounded-full"></div>
+        <div class="absolute -left-8 -bottom-10 w-24 h-24 bg-white/10 rounded-full"></div>
+
+        <div class="relative flex items-center gap-3">
+          <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl shadow-lg">
+            
+          </div>
+          <div>
+            <h3 class="text-xl font-black leading-tight">Hapus Pengeluaran?</h3>
+            <p class="text-xs font-semibold text-white/80 mt-1">Data akan dihapus dari laporan admin</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 bg-white">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 mb-5">
+          <p class="text-xs font-black text-slate-400 uppercase tracking-wide mb-1">Detail pengeluaran</p>
+          <p class="text-base font-black text-slate-800 leading-snug break-words">${html(name)}</p>
+          <div class="flex items-center justify-between gap-3 mt-3 text-sm">
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">${category}</span>
+            <span class="font-black text-emerald-800 whitespace-nowrap">Rp ${amount}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="closeAdminDeleteConfirm()"
+            class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black transition-all"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="adminDeleteConfirmBtn"
+            onclick="confirmAdminDeleteExpense('${id}')"
+            class="py-3 rounded-xl gradient-primary text-white font-black shadow-lg hover:shadow-xl transition-all"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+function closeAdminDeleteConfirm() {
+  document.getElementById('adminDeleteConfirm')?.remove();
+}
+
+async function confirmAdminDeleteExpense(id) {
+  if (!id) return;
+
+  const btn = document.getElementById('adminDeleteConfirmBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = 'Menghapus...';
+    btn.classList.add('opacity-80', 'cursor-not-allowed');
+  }
+
+  closeAdminDeleteConfirm();
+  await deleteExpense(id);
+}
+
+const reportDate = key => new Date(key+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const reportDayKey = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+let reportMonth, rangeFrom, rangeTo;
+function openReportCalendar(){
+  rangeFrom=document.getElementById('startDate').value;
+  rangeTo=document.getElementById('endDate').value;
+  reportMonth=new Date(rangeFrom.slice(0,7)+'-01T12:00:00');
+  drawReportMonth();
+  document.getElementById('reportCalendar').showModal();
+}
+function moveReportMonth(step){
+  reportMonth.setMonth(reportMonth.getMonth()+step);
+  drawReportMonth();
+}
+function reportToday(){
+  rangeFrom=rangeTo=reportDayKey(new Date());
+  reportMonth=new Date(rangeFrom.slice(0,7)+'-01T12:00:00');
+  drawReportMonth();
+}
+function drawReportMonth(){
+  const days=document.getElementById('calDays');
+  document.getElementById('calMonth').textContent=reportMonth.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  days.innerHTML=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d=>'<span>'+d+'</span>').join('');
+  const today=reportDayKey(new Date());
+  for(const date=new Date(reportMonth);date.getMonth()===reportMonth.getMonth();date.setDate(date.getDate()+1)){
+    const key=reportDayKey(date);
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.textContent=date.getDate();
+    btn.setAttribute('aria-label',reportDate(key));
+    if(date.getDate()===1) btn.style.gridColumnStart=(date.getDay()+6)%7+1;
+    if(key===today) btn.setAttribute('aria-current','date');
+    if(key===rangeFrom||key===rangeTo) btn.className='edge';
+    else if(key>rangeFrom&&key<rangeTo) btn.className='inside';
+    btn.setAttribute('aria-pressed',String(!!btn.className));
+    btn.onclick=()=>{
+      if(rangeTo){rangeFrom=key;rangeTo='';}
+      else [rangeFrom,rangeTo]=[rangeFrom,key].sort();
+      drawReportMonth();
+      days.children[6+Number(key.slice(-2))].focus({preventScroll:true});
+    };
+    days.append(btn);
+  }
+}
+function saveReportPeriod(){
+  const end=rangeTo||rangeFrom;
+  document.getElementById('startDate').value=rangeFrom;
+  document.getElementById('endDate').value=end;
+  document.getElementById('periodFrom').textContent=reportDate(rangeFrom);
+  document.getElementById('periodTo').textContent=reportDate(end);
+  document.getElementById('reportCalendar').close();
+}
+
+function renderAdminScreen() {
+  const config = defaultConfig;
+
+  const today = dateKeyFromValue(new Date());
+  const startDate = selectedPeriodStart || today;
+  const endDate = selectedPeriodEnd || today;
+
+  const isMultiDay = startDate !== endDate;
+ const isTodayOnly = startDate === today && endDate === today;
+
+  // ===============================
+  // FILTER EXPENSES (GLOBAL)
+  // ===============================
+  const filteredExpenses = expenses.filter(exp => {
+    const dateSource = exp.createdAt || exp.timestamp;
+    const expDate = dateKeyFromValue(dateSource);
+    if (!expDate) return false;
+
+    const matchesPeriod = expDate >= startDate && expDate <= endDate;
+    const matchesSearch =
+      !searchQuery ||
+      (exp.expense_name || '')
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+
+    return matchesPeriod && matchesSearch;
+  });
+
+  // ===============================
+  // PISAH PER SHIFT
+  // ===============================
+  const shift1Expenses = filteredExpenses.filter(e => e.shift === 'shift1');
+  const shift2Expenses = filteredExpenses.filter(e => e.shift === 'shift2');
+
+  // ADMIN: HANYA INPUT HARI INI (BUKAN LAPORAN)
+  const adminExpenses = filteredExpenses.filter(e => {
+    if (e.shift !== 'admin') return false;
+
+    // ❌ jangan tampil di multi-day
+    if (isMultiDay) return false;
+
+    // hanya hari ini
+    const expDate = dateKeyFromValue(e.createdAt || e.timestamp);
+    return expDate === today;
+  });
+
+  // ===============================
+  // TOTAL
+  // ===============================
+  const totalShift1 = shift1Expenses.reduce((s, e) => s + e.amount, 0);
+  const totalShift2 = shift2Expenses.reduce((s, e) => s + e.amount, 0);
+  const totalShiftKasir = totalShift1 + totalShift2;
+  const totalAdmin = filteredExpenses
+    .filter(e => e.shift === 'admin')
+    .reduce((s, e) => s + e.amount, 0);
+
+  const totalPengeluaran = totalShiftKasir + totalAdmin;
+
+  // ===============================
+  // GROUP BY DATE (LAPORAN HARIAN)
+  // ===============================
+  const expensesByDate = {};
+  filteredExpenses.forEach(exp => {
+    const dateSource = exp.createdAt || exp.timestamp;
+    const dateKey = dateKeyFromValue(dateSource);
+    if (!dateKey) return;
+
+    if (!expensesByDate[dateKey]) expensesByDate[dateKey] = [];
+    expensesByDate[dateKey].push(exp);
+  });
+
+  const sortedDates = Object.keys(expensesByDate).sort(
+    (a, b) => new Date(b) - new Date(a)
+  );
+
+  // ===============================
+  // GROUP BY CATEGORY (SUMMARY)
+  // ===============================
+  const categoryTotals = CATEGORIES.map(cat => {
+    const total = filteredExpenses
+      .filter(e => e.category === cat)
+      .reduce((sum, e) => sum + e.amount, 0);
+    return { category: cat, total };
+  });
+
+  return `
+<section class="report-body">
+<div class="report-summary">
+ <div><small class="summary-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6H5a2 2 0 0 1 0-4h13v4M3 4v15a2 2 0 0 0 2 2h15v-5"/><path d="M21 10h-5a3 3 0 0 0 0 6h5z"/></svg>Total pengeluaran</small><strong>Rp ${totalPengeluaran.toLocaleString('id-ID')}</strong></div>
+ <section class="expense-breakdown sources">
+   <h4 class="summary-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 2a5 5 0 0 1 4 5v2"/></svg>Sumber pengeluaran</h4>
+   <div><small>Kasir</small><strong>Rp ${totalShiftKasir.toLocaleString('id-ID')}</strong></div>
+   <div><small>Admin</small><strong>Rp ${totalAdmin.toLocaleString('id-ID')}</strong></div>
+ </section>
+ <section class="expense-breakdown">
+   <h4 class="summary-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l9 9a2 2 0 0 1 0 3l-6 6a2 2 0 0 1-3 0l-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>Kategori pengeluaran</h4>
+   ${categoryTotals.map(({category,total}) => `<div><small>${category}</small><strong>Rp ${total.toLocaleString('id-ID')}</strong></div>`).join("")}
+ </section>
+</div>
+                        <div class="glass-effect card-modern rounded-3xl p-8 mb-6">
+  <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>Periode dan pencarian</h3>
+
+  <input type="hidden" id="startDate" value="${startDate}">
+  <input type="hidden" id="endDate" value="${endDate}">
+  <button type="button" class="period-trigger" aria-haspopup="dialog" onclick="openReportCalendar()">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0d735b" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+    <span>Dari<b id="periodFrom">${reportDate(startDate)}</b></span>
+    <span aria-hidden="true">→</span>
+    <span>Sampai<b id="periodTo">${reportDate(endDate)}</b></span>
+  </button>
+  <dialog id="reportCalendar" aria-labelledby="calendarTitle">
+    <div class="cal-row"><strong id="calendarTitle">Periode laporan</strong><button aria-label="Tutup kalender" onclick="this.closest('dialog').close()">×</button></div>
+    <div class="cal-row"><button aria-label="Bulan sebelumnya" onclick="moveReportMonth(-1)">‹</button><strong id="calMonth" aria-live="polite"></strong><button aria-label="Bulan berikutnya" onclick="moveReportMonth(1)">›</button></div>
+    <div id="calDays"></div>
+    <div class="cal-row cal-actions"><button onclick="reportToday()">Hari ini</button><button onclick="saveReportPeriod()">Pilih tanggal</button></div>
+  </dialog>
+  <!-- BARIS 2: CARI (FULL WIDTH) -->
+  <div class="mb-4">
+    <input
+      type="text"
+      id="searchInput"
+      value="${html(searchQuery)}"
+      placeholder="Cari Pengeluaran"
+      class="input-modern w-full rounded-xl px-4 py-3"
+    />
+  </div>
+
+  <button
+    onclick="applyFilters()"
+    class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all"
+  >
+    Terapkan filter
+  </button>
+</div>
+<details class="entry-admin card-modern glass-effect">
+<summary>Catat pengeluaran admin</summary><div>                            <div class="admin-fields grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nama Pengeluaran</label>
+                                    <input type="text" id="expenseName" placeholder="listrik" class="input-modern w-full rounded-xl px-4 py-3">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nominal</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+                                        <input type="text" id="expenseAmount" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Kategori</label>
+                                    <select id="expenseCategory" class="input-modern w-full rounded-xl px-4 py-3">
+                                        <option value="">Pilih kategori</option>
+                                        ${CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                            <button onclick="addExpense()" class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all">
+                                Tambah Pengeluaran
+                            </button>
+                           ${isTodayOnly && adminExpenses.length > 0 ? `
+  <div class="mt-4 space-y-2">
+    ${adminExpenses.map(exp => `
+      <div data-expense-id="${exp.id}" class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-0.5 text-sm">
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span>
+          ${new Date(exp.createdAt || exp.timestamp).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-semibold text-[10px]">
+          ${exp.category}
+        </span>
+      </div>
+
+      <div class="text-sm font-medium text-gray-800">
+        ${html(exp.expense_name)}
+      </div>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex flex-col items-end gap-1 shrink-0">
+      <span class="text-sm font-bold text-blue-600 whitespace-nowrap">
+        Rp ${exp.amount.toLocaleString('id-ID')}
+      </span>
+      ${renderAdminDeleteButton(exp)}
+    </div>
+
+  </div>
+</div>
+
+    `).join('')}
+  </div>
+` : ''}
+</div>
+</details>
+${!isMultiDay ? '' : `
+
+                        <div class="glass-effect card-modern rounded-3xl p-8 mb-6">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6">Grafik Pengeluaran</h3>
+                            <div class="mb-6 flex gap-3 flex-wrap">
+                                <button onclick="toggleChartData('Bahan Baku')" id="chart-toggle-Bahan Baku" class="px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-gradient-to-r from-emerald-600 to-emerald-700 text-white">
+                                    🥘 Bahan Baku
+                                </button>
+                                <button onclick="toggleChartData('Operasional')" id="chart-toggle-Operasional" class="px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-gradient-to-r from-amber-600 to-amber-700 text-white">
+                                    ⚙Operasional
+                                </button>
+                            </div>
+                            <div class="relative bg-white rounded-2xl p-6 shadow-inner" style="height: 450px;">
+                                <canvas id="expenseChart"></canvas>
+                            </div>
+                        </div>
+                        `}
+                        
+                        ${isMultiDay ? `
+                        <div class="glass-effect card-modern rounded-3xl p-8 mb-6">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Pengeluaran Harian</h3>
+                            <div class="space-y-3">
+                                ${sortedDates.map(dateKey => {
+                                    const dateExpenses = expensesByDate[dateKey];
+                                    const dateTotal = dateExpenses.reduce((sum, e) => sum + e.amount, 0);
+                                    
+                                    // Group by shift for this date
+                                    const shift1Items = dateExpenses.filter(e => e.shift === 'shift1');
+                                    const shift2Items = dateExpenses.filter(e => e.shift === 'shift2');
+                                    const adminItems = dateExpenses.filter(e => e.shift === 'admin');
+                                    
+                                    return `
+                                        <div>
+                                           <div>
+  <button onclick="toggleCategory('date-${dateKey}')"
+    class="w-full gradient-primary text-white rounded-2xl px-4 py-3 flex items-center justify-between hover:shadow-lg transition-all">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 text-left">
+      <!-- TANGGAL -->
+      <p class="text-xs font-medium opacity-90 leading-tight">
+        ${new Date(dateKey).toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        })}
+      </p>
+
+      <!-- TOTAL -->
+      <p class="text-lg font-bold leading-tight">
+        Rp ${dateTotal.toLocaleString('id-ID')}
+      </p>
+
+      <!-- JUMLAH TRANSAKSI -->
+      <p class="text-xs opacity-90">
+        ${dateExpenses.length} transaksi
+      </p>
+    </div>
+
+    <!-- KANAN (ICON) -->
+    <div class="flex items-center">
+      <svg id="icon-date-${dateKey}"
+        class="w-5 h-5 transition-transform opacity-90"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        viewBox="0 0 24 24">
+        <path stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19 9l-7 7-7-7"/>
+      </svg>
+    </div>
+
+  </button>
+</div>
+                                               
+                                            </button>
+                                            <div id="detail-date-${dateKey}" class="collapsible-content">
+                                                <div class="mt-3 space-y-4">
+                                                  ${true ? `
+<div>
+${(() => {
+  const s1 = getShiftByDate('shift1', dateKey, dateKey);
+
+  return `
+    <div class="rounded-xl p-4 mb-4 shift-day border border-slate-200">
+
+      <!-- BARIS 1 : SHIFT + IDENTITAS -->
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-xl font-black text-emerald-800">
+          Shift 1
+        </span>
+        <span class="text-sm font-semibold text-gray-600">
+          ${html(s1?.cashier || '-')} · ${
+            s1?.openedAt
+              ? new Date(s1.openedAt).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              : '-'
+          }
+        </span>
+      </div>
+
+      <!-- BARIS 2 : INFO KAS -->
+      <div class="flex items-center justify-between text-sm font-semibold text-gray-700">
+        <span>📥 Rp ${(s1?.startCash || 0).toLocaleString('id-ID')}</span>
+        <span>📤 Rp ${(s1?.endCash || 0).toLocaleString('id-ID')}</span>
+      </div>
+
+    </div>
+  `;
+})()}
+
+    <div class="space-y-2">
+
+      ${shift1Items.length === 0 ? `
+        <div class="text-sm text-gray-500 italic px-2 py-2">
+          Tidak ada pengeluaran
+        </div>
+      ` : ''}
+      ${shift1Items.map(exp => `
+        <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+      `).join('')}
+    </div>
+</div>
+` : ''}
+${true ? `
+<div>
+${(() => {
+  const s2 = getShiftByDate('shift2', dateKey, dateKey);
+
+  return `
+    <div class="rounded-xl p-4 mb-4 shift-night border-slate-200">
+
+      <!-- BARIS 1 : SHIFT + IDENTITAS -->
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-xl font-black text-amber-700">
+          Shift 2
+        </span>
+        <span class="text-sm font-semibold text-gray-600">
+          ${html(s2?.cashier || '-')} · ${
+            s2?.openedAt
+              ? new Date(s2.openedAt).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              : '-'
+          }
+        </span>
+      </div>
+
+      <!-- BARIS 2 : INFO KAS -->
+      <div class="flex items-center justify-between text-sm font-semibold text-gray-700">
+        <span>📥 Rp ${(s2?.startCash || 0).toLocaleString('id-ID')}</span>
+        <span>📤 Rp ${(s2?.endCash || 0).toLocaleString('id-ID')}</span>
+      </div>
+
+    </div>
+  `;
+})()}
+
+    <div class="space-y-2">
+
+  ${shift2Items.length === 0 ? `
+    <div class="text-sm text-gray-500 italic px-2 py-2">
+      Tidak ada pengeluaran
+    </div>
+  ` : ''}
+
+  ${shift2Items.map(exp => `
+        <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-emerald-800 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+      `).join('')}
+    </div>
+</div>
+` : ''}
+
+                                                   ${adminItems.length > 0 ? `
+  <div class="mb-4">
+
+    <!-- HEADER ADMIN -->
+    <div class="rounded-xl p-4 mb-3 admin-day border border-slate-200">
+      <div class="flex items-center justify-between">
+        <span class="text-xl font-black text-emerald-800 tracking-tight">
+          Admin
+        </span>
+      </div>
+    </div>
+
+    <!-- ITEM ADMIN -->
+    <div class="space-y-2">
+      ${adminItems.map(exp => `
+        <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+          <div class="flex items-start justify-between gap-3">
+
+            <!-- KIRI -->
+            <div class="flex flex-col gap-1 flex-1 min-w-0">
+              <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+                <span>
+                  ${new Date(exp.timestamp).toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
+
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  ${exp.category}
+                </span>
+              </div>
+
+              <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+                ${html(exp.expense_name)}
+              </p>
+            </div>
+
+            <!-- KANAN -->
+            <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+  </div>
+` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                         <div class="glass-effect card-modern rounded-3xl p-8">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6">🏷Kategori Pengeluaran</h3>
+                            <div class="space-y-3">
+                                ${categoryTotals.map(cat => {
+                                    const categoryExpenses = filteredExpenses.filter(e => e.category === cat.category);
+const categoryByDate = {};
+
+categoryExpenses.forEach(exp => {
+  const dateSource = exp.createdAt || exp.timestamp;
+  const dateKey = dateKeyFromValue(dateSource);
+  if (!dateKey) return;
+
+  if (!categoryByDate[dateKey]) categoryByDate[dateKey] = [];
+  categoryByDate[dateKey].push(exp);
+                                    });
+                                    const sortedCategoryDates = Object.keys(categoryByDate).sort((a, b) => new Date(b) - new Date(a));
+                                    
+                                    return `
+                                        <div>
+                                            <button onclick="toggleCategory('cat-${cat.category}')"
+  class="w-full gradient-primary text-white rounded-2xl px-4 py-3 flex items-center justify-between hover:shadow-lg transition-all">
+
+  <!-- KIRI -->
+  <div class="flex flex-col gap-1 text-left">
+    <!-- NAMA KATEGORI -->
+    <p class="text-xs font-medium opacity-90 leading-tight">
+      ${cat.category}
+    </p>
+
+    <!-- TOTAL -->
+    <p class="text-lg font-bold leading-tight">
+      Rp ${cat.total.toLocaleString('id-ID')}
+    </p>
+  </div>
+
+  <!-- ICON -->
+  <svg id="icon-cat-${cat.category}"
+    class="w-5 h-5 transition-transform opacity-90"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+    viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+  </svg>
+</button>
+
+                                            <div id="detail-cat-${cat.category}" class="collapsible-content">
+                                                <div class="mt-3 space-y-3">
+                                                    ${sortedCategoryDates.map(dateKey => {
+                                                        const dateExpenses = categoryByDate[dateKey];
+                                                        const dateTotal = dateExpenses.reduce((sum, e) => sum + e.amount, 0);
+                                                        return `
+                                                            <div>
+                                                              <button onclick="toggleCategory('cat-${cat.category}-${dateKey}')"
+  class="w-full rounded-xl px-4 py-3 flex items-center justify-between
+         bg-emerald-500/30 text-emerald-900
+         hover:bg-emerald-500/40 transition-all">
+
+  <!-- KIRI -->
+  <div class="flex flex-col gap-1 text-left">
+    <!-- TANGGAL -->
+    <p class="text-xs font-medium leading-tight opacity-90">
+      ${new Date(dateKey).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })}
+    </p>
+
+    <!-- TOTAL -->
+    <p class="text-base font-bold leading-tight">
+      Rp ${dateTotal.toLocaleString('id-ID')}
+    </p>
+  </div>
+
+  <!-- ICON -->
+  <svg id="icon-cat-${cat.category}-${dateKey}"
+    class="w-4 h-4 transition-transform opacity-80"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+    viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+  </svg>
+</button>
+
+                                                                <div id="detail-cat-${cat.category}-${dateKey}" class="collapsible-content">
+                                                                    <div class="mt-2 space-y-2">
+                                                                        ${dateExpenses.map(exp => `
+                                                                            <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="font-semibold shrink-0">
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full font-semibold
+          ${exp.shift === 'shift1'
+            ? 'bg-emerald-100 text-emerald-800'
+            : exp.shift === 'shift2'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-blue-100 text-blue-700'}">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-tight break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold whitespace-nowrap
+      ${exp.shift === 'shift1'
+        ? 'text-purple-600'
+        : exp.shift === 'shift2'
+        ? 'text-emerald-800'
+        : 'text-blue-600'}">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+                                                                        `).join('')}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        `;
+                                                    }).join('')}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                        ` : `
+                       <div class="glass-effect card-modern rounded-3xl p-8 mb-6" style="display:none">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6">🏷Pengeluaran per Kategori</h3>
+                            <div class="space-y-3">
+                                ${categoryTotals.map(cat => {
+                                    const categoryExpenses = filteredExpenses.filter(e => e.category === cat.category);
+                                    return `
+                                        <div>
+                                            <button onclick="toggleCategory('cat-${cat.category}')" class="w-full gradient-primary text-white rounded-2xl p-6 flex items-center justify-between hover:shadow-xl transition-all">
+                                                <span class="text-xl font-black">${cat.category}</span>
+                                                <div class="flex items-center gap-3">
+                                                    <p class="text-2xl font-black">Rp ${cat.total.toLocaleString('id-ID')}</p>
+                                                    <svg id="icon-cat-${cat.category}" class="w-6 h-6 transition-transform" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                    </svg>
+                                                </div>
+                                            </button>
+                                            <div id="detail-cat-${cat.category}" class="collapsible-content">
+                                                <div class="mt-3 space-y-2">
+                                                    ${categoryExpenses.map(exp => `
+                                                        <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="font-semibold shrink-0">
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full font-semibold
+          ${exp.shift === 'shift1'
+            ? 'bg-emerald-100 text-emerald-800'
+            : exp.shift === 'shift2'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-blue-100 text-blue-700'}">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-tight break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold whitespace-nowrap
+      ${exp.shift === 'shift1'
+        ? 'text-purple-600'
+        : exp.shift === 'shift2'
+        ? 'text-emerald-800'
+        : 'text-blue-600'}">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+                                                    `).join('')}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect card-modern rounded-3xl p-8">
+                            <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Pengeluaran Harian</h3>
+                            
+                            <div class="mb-6">
+${(() => {
+  const s1 = getShiftByDate('shift1', startDate, endDate);
+
+  return `
+    <div class="rounded-xl p-4 mb-4 shift-day border border-slate-200">
+
+      <!-- BARIS 1 : SHIFT + IDENTITAS -->
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xl font-black text-emerald-800 tracking-tight">
+          Shift 1
+        </span>
+        <span class="text-sm font-semibold text-emerald-900/80">
+          ${html(s1?.cashier || '-')} · ${
+            s1?.openedAt
+              ? new Date(s1.openedAt).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              : '-'
+          }
+        </span>
+      </div>
+
+      <!-- BARIS 2 : INFO KAS -->
+      <div class="flex items-center justify-between text-sm font-semibold text-emerald-900">
+        <span>📥 Rp ${(s1?.startCash || 0).toLocaleString('id-ID')}</span>
+        <span>📤 Rp ${(s1?.endCash || 0).toLocaleString('id-ID')}</span>
+      </div>
+
+    </div>
+  `;
+})()}
+
+${shift1Expenses.length === 0 ? `
+  <p class="text-center text-gray-400 py-6">Tidak ada pengeluaran</p>
+` : `
+  <div class="space-y-2">
+    ${shift1Expenses.map(exp => `
+     <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+    `).join('')}
+  </div>
+`}
+</div>
+
+<div class="mb-6">
+${(() => {
+  const s2 = getShiftByDate('shift2', startDate, endDate);
+
+  return `
+    <div class="rounded-xl p-4 mb-4 shift-night border border-slate-200">
+
+      <!-- BARIS 1 : SHIFT + IDENTITAS -->
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xl font-black text-amber-800 tracking-tight">
+          Shift 2
+        </span>
+        <span class="text-sm font-semibold text-amber-900/80">
+          ${html(s2?.cashier || '-')} · ${
+            s2?.openedAt
+              ? new Date(s2.openedAt).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              : '-'
+          }
+        </span>
+      </div>
+
+      <!-- BARIS 2 : INFO KAS -->
+      <div class="flex items-center justify-between text-sm font-semibold text-amber-900">
+        <span>📥 Rp ${(s2?.startCash || 0).toLocaleString('id-ID')}</span>
+        <span>📤 Rp ${(s2?.endCash || 0).toLocaleString('id-ID')}</span>
+      </div>
+
+    </div>
+  `;
+})()}
+
+${shift2Expenses.length === 0 ? `
+  <p class="text-center text-gray-400 py-6">Tidak ada pengeluaran</p>
+` : `
+  <div class="space-y-2">
+    ${shift2Expenses.map(exp => `
+      <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+  <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>
+          ${new Date(exp.timestamp).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-emerald-800 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+    `).join('')}
+  </div>
+`}
+</div>
+
+                            <div class="mb-4">
+
+  <!-- HEADER ADMIN -->
+  <div class="rounded-xl p-4 mb-3 admin-day border border-slate-200">
+    <div class="flex items-center justify-between">
+      <span class="text-xl font-black text-emerald-800 tracking-tight">
+        Admin
+      </span>
+    </div>
+  </div>
+
+  ${adminExpenses.length === 0 ? `
+    <p class="text-center text-gray-400 py-6 text-sm font-semibold">
+      Tidak ada pengeluaran
+    </p>
+  ` : `
+    <div class="space-y-2">
+      ${adminExpenses.map(exp => `
+        <div class="bg-white rounded-lg px-3 py-2 border border-gray-200">
+          <div class="flex items-start justify-between gap-3">
+
+    <!-- KIRI -->
+    <div class="flex flex-col gap-1 flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>
+          ${new Date(exp.createdAt || exp.timestamp).toLocaleTimeString(
+            'id-ID',
+            { hour: '2-digit', minute: '2-digit' }
+          )}
+        </span>
+
+        <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
+          ${exp.category}
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-800 leading-snug break-words">
+        ${html(exp.expense_name)}
+      </p>
+    </div>
+
+    <!-- KANAN -->
+    <div class="flex items-center gap-2 shrink-0">
+    <p class="text-sm font-bold text-blue-600 whitespace-nowrap shrink-0">
+      Rp ${exp.amount.toLocaleString('id-ID')}
+    </p>
+    ${renderAdminDeleteButton(exp)}
+  </div>
+
+  </div>
+</div>
+                                        `).join('')}
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectShift(shift) {
+            if (backendState !== 'ready') {
+                showNotification('Memeriksa ulang status shift...', 'warning');
+                loadBackendData().then(() => {
+                    if (backendState === 'error') showNotification('Penyimpanan lokal tidak dapat dibaca.', 'warning');
+                });
+                return;
+            }
+            const active = getActiveShift();
+            if (active === shift) {
+                currentCashier = shiftData[active].cashier;
+                showShiftWarning(active);
+                return;
+            }
+            if (shift === 'shift1' && shiftData.shift1.status === 'closed') {
+                showNotification('Shift 1 sudah ditutup!', 'warning');
+                return;
+            }
+            if (shift === 'shift2' && shiftData.shift2.status === 'closed') {
+                showNotification('Shift 2 sudah ditutup!', 'warning');
+                return;
+            }
+            if (active && active !== shift) {
+                showNotification('Tutup shift yang sedang aktif terlebih dahulu.', 'warning');
+                return;
+            }
+            currentShift = shift;
+            currentView = shift;
+            renderCurrentView();
+        }
+
+        function backToHome() {
+            currentView = 'home';
+            currentShift = null;
+            currentCashier = null;
+            renderCurrentView();
+        }
+
+        function useShift1EndCash(amount){
+
+  const input = document.getElementById('startCash');
+
+  if(!input) return;
+
+  input.value = amount.toLocaleString('id-ID');
+
+}
+
+        function formatCurrencyInput(input) {
+            const value = input.value.replace(/\D/g, '');
+            input.value = formatRupiah(value);
+        }
+
+async function loginShift() {
+  const btn = document.getElementById('startShiftBtn');
+  const originalText = btn.textContent;
+  btn.textContent = 'Memulai shift...';
+  btn.disabled = true;
+
+  const cashierName = document.getElementById('cashierSelect').value;
+  const pin = document.getElementById('cashierPin').value;
+  const startCash = parseRupiah(document.getElementById('startCash').value);
+  const shift = currentShift;
+
+  if (!window.LOCAL_CASHIERS.length) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    showNotification('Minta Owner atau Admin menambahkan kasir.', 'warning');
+    return;
+  }
+  if (!shift || !cashierName || !pin || !document.getElementById('startCash').value || !Number.isSafeInteger(startCash) || startCash < 0) {
+    btn.textContent = originalText;
+    btn.disabled = false;
+    showNotification('Data tidak lengkap', 'warning');
+    return;
+  }
+
+  // =====================================================
+  // GUARD — JANGAN BUKA SHIFT JIKA SUDAH OPEN DI UI
+  // =====================================================
+  if (shiftData[shift]?.status === 'open') {
+    btn.textContent = originalText;
+    btn.disabled = false;
+    showNotification('Shift sudah terbuka', 'warning');
+    return;
+  }
+
+  // =====================================================
+  // BUAT SESSION ID (SATU KALI)
+  // =====================================================
+  const sessionId =
+    'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+  if (readRecords('shifts').some(s => s.status === 'open')) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    return showNotification('Ada shift yang aktif. Buka ulang Pengeluaran.', 'warning');
+  }
+  const valid = await parent.verifyExpenseOperator(outlet, cashierName, pin);
+  if (!valid || !writeRecord('shifts', sessionId,
+      shiftOpenToDb({shift, cashier:cashierName, startCash, sessionId}))) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    if (!valid) showNotification('PIN salah', 'error');
+    return;
+  }
+
+  shiftData[shift] = {
+    status: 'open',
+    cashier: cashierName,
+    startCash,
+    openedAt: safeISODate(new Date()),
+    sessionId // SIMPAN SESSION
+  };
+
+  currentShift = shift;
+  currentCashier = cashierName;
+  currentView = shift;
+
+  renderCurrentView();
+
+  btn.textContent = originalText; btn.disabled = false;
+}
+
+function showCloseShiftConfirmation(kasAkhir) {
+  // simpan kas akhir ke global sementara
+  window.__closeShiftCash = kasAkhir;
+
+  const modal = document.createElement('div');
+  modal.id = 'close-confirm-modal';
+  modal.className =
+    'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+
+  modal.innerHTML = `
+    <div class="w-full max-w-md glass-effect card-modern rounded-3xl p-8 animate-slide-in">
+  <div class="text-center mb-6">
+    <div class="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+      <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <h3 class="text-2xl font-black text-gray-800 mb-2">
+      Konfirmasi Penutupan Shift 1
+    </h3>
+    <p class="text-gray-500 font-medium">
+      Verifikasi dengan kasir Shift 2
+    </p>
+  </div>
+
+  <div class="gradient-primary rounded-2xl p-5 text-white mb-6">
+    <p class="text-sm font-bold opacity-90 mb-1">
+      Kas Akhir yang Tercatat
+    </p>
+    <p class="text-3xl font-black">
+      Rp ${window.__closeShiftCash.toLocaleString('id-ID')}
+    </p>
+  </div>
+
+  <div class="space-y-4 mb-6">
+    <div>
+      <label class="block text-sm font-bold text-gray-700 mb-2">
+        Pilih Kasir Shift 2
+      </label>
+      <div class="relative">
+        <select
+          id="cashierShift2"
+          class="input-modern w-full rounded-xl px-4 py-3 pr-12 text-base appearance-none cursor-pointer bg-white hover:bg-gray-50 transition-all shadow-sm hover:shadow-md"
+        >
+          <option value="">Pilih Kasir</option>
+          ${(window.LOCAL_CASHIERS || [])
+  .filter(u => u !== currentCashier)
+  .map(u => `<option value="${html(u)}">${html(u)}</option>`)
+  .join('')}
+        </select>
+
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+          <svg class="w-5 h-5 text-emerald-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-bold text-gray-700 mb-2">
+        PIN Kasir Shift 2
+      </label>
+      <input
+        type="password"
+        id="pinShift2"
+        placeholder="Masukkan PIN"
+        class="input-modern w-full rounded-xl px-4 py-3 text-base"
+      />
+    </div>
+  </div>
+
+  <div class="flex gap-3">
+    <button
+      onclick="closeConfirmModal()"
+      class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 px-6 rounded-xl font-bold text-base transition-all"
+    >
+      Batal
+    </button>
+
+    <button
+      id="confirmCloseBtn"
+      onclick="confirmCloseShift(window.__closeShiftCash)"
+      class="flex-1 gradient-primary text-white py-3 px-6 rounded-xl font-bold text-base shadow-lg"
+    >
+      Konfirmasi
+    </button>
+  </div>
+</div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+function closeConfirmModal() {
+  document.getElementById('close-confirm-modal')?.remove();
+}
+
+async function addExpense() {
+  const name = document.getElementById('expenseName').value.trim();
+  const amountRaw = document.getElementById('expenseAmount').value;
+  const category = document.getElementById('expenseCategory').value;
+  const amount = parseRupiah(amountRaw);
+
+  if (!name || !CATEGORIES.includes(category) || !Number.isSafeInteger(amount) || amount <= 0) {
+    showNotification('Data tidak lengkap', 'warning');
+    return;
+  }
+
+  if (!currentShift || !shiftData[currentShift]?.sessionId) {
+    showNotification('Shift belum aktif', 'warning');
+    return;
+  }
+
+  // ID FINAL (GLOBAL & STABIL)
+  const expenseId =
+    'exp-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+  const expense = {
+    id: expenseId,
+    shift: currentShift,
+    sessionId: shiftData[currentShift].sessionId,
+    cashier: shiftData[currentShift].cashier,
+    expense_name: name,
+    category,
+    amount,
+    createdAt:  safeISODate(new Date()),
+  };
+
+  if (currentShift !== 'admin' && readShift(expense.sessionId)?.status !== 'open') return showNotification('Shift sudah ditutup', 'error');
+  if (!writeRecord('expenses', expenseId, expenseToDb(expense))) return;
+
+  expenses.push(expense);
+  normalizeExpenses();
+  renderCurrentView();
+  showNotification('Pengeluaran tersimpan', 'success');
+}
+
+async function deleteExpense(id) {
+  if (!id || !writeRecord('expenses', id, null)) return;
+  expenses = expenses.filter(e => e.id !== id);
+  renderCurrentView();
+  showNotification('Pengeluaran dihapus', 'info');
+
+}
+
+function closeShift() {
+  // guard: jangan tutup kalau sudah closed
+  if (shiftData[currentShift]?.status === 'closed') {
+    showNotification('Shift sudah ditutup', 'warning');
+    return;
+  }
+
+  const app = document.getElementById('app');
+  const dialog = document.createElement('div');
+  dialog.id = 'closeShiftDialog';
+  dialog.className =
+    'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-6 backdrop-blur-sm';
+  dialog.style.zIndex = '1000';
+
+  dialog.innerHTML = `
+    <div class="w-full max-w-md glass-effect card-modern rounded-3xl p-8 animate-slide-in">
+      <div class="text-center mb-6">
+        <h3 class="text-2xl font-black text-gray-800 mb-2">
+          Tutup ${currentShift === 'shift1' ? 'Shift 1' : 'Shift 2'}
+        </h3>
+        <p class="text-gray-500 font-medium">Masukkan kas akhir shift</p>
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-sm font-bold text-gray-700 mb-2">Kas Akhir</label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+          <input
+            type="text"
+            id="endCash"
+            placeholder="0"
+            oninput="formatCurrencyInput(this)"
+            class="input-modern w-full rounded-xl pl-12 pr-4 py-3"
+          >
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button
+          type="button"
+          onclick="cancelCloseShift()"
+          class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-bold"
+        >
+          Batal
+        </button>
+
+        <button
+          type="button"
+          onclick="processCloseShift()"
+          class="flex-1 gradient-primary text-white py-3 rounded-xl font-bold shadow-lg"
+        >
+          Tutup
+        </button>
+      </div>
+    </div>
+  `;
+
+  app.appendChild(dialog);
+}
+
+       function processCloseShift() {
+  const endCashValue = document.getElementById('endCash')?.value;
+  const endCash = parseRupiah(endCashValue);
+
+  if (!endCashValue || !Number.isSafeInteger(endCash) || endCash < 0) {
+    showNotification('⚠Kas akhir harus diisi!', 'warning');
+    return;
+  }
+
+  cancelCloseShift();
+
+  if (currentShift === 'shift1' && window.LOCAL_CASHIERS.length > 1) {
+    showCloseShiftConfirmation(endCash);
+  } else {
+    finalizeCloseShift(endCash);
+  }
+}
+
+async function confirmCloseShift(kasAkhir) {
+  const btn = document.getElementById('confirmCloseBtn');
+  if (btn) {
+    btn.textContent = 'Memverifikasi...';
+    btn.disabled = true;
+  }
+
+  const cashier2El = document.getElementById('cashierShift2');
+  const pin2El = document.getElementById('pinShift2');
+
+  if (!cashier2El || !pin2El) {
+    showNotification('Form konfirmasi tidak lengkap', 'error');
+    if (btn) {
+      btn.textContent = 'Konfirmasi';
+      btn.disabled = false;
+    }
+    return;
+  }
+
+  const cashier2 = cashier2El.value;
+  const pinShift2 = pin2El.value;
+
+  if (!cashier2 || !pinShift2) {
+    showNotification('Lengkapi kasir & PIN shift 2', 'warning');
+    if (btn) {
+      btn.textContent = 'Konfirmasi';
+      btn.disabled = false;
+    }
+    return;
+  }
+
+const ok = cashier2 !== currentCashier && await parent.verifyExpenseOperator(outlet, cashier2, pinShift2);
+if (!ok) {
+  showNotification('PIN kasir Shift 2 salah', 'error');
+  if (btn) {
+    btn.textContent = 'Konfirmasi';
+    btn.disabled = false;
+  }
+  return;
+}
+
+closeConfirmModal();
+await finalizeCloseShift(kasAkhir);
+return;
+
+}
+
+async function finalizeCloseShift(endCash) {
+  // guard dasar
+  if (!currentShift || shiftData[currentShift]?.status === 'closed') {
+    showNotification('Shift sudah ditutup', 'warning');
+    return;
+  }
+
+  const sessionId = shiftData[currentShift]?.sessionId;
+  if (!sessionId) {
+    showNotification(
+      'Session shift tidak valid, silakan refresh',
+      'error'
+    );
+    return;
+  }
+
+  if (readShift(sessionId)?.status !== 'open') return showNotification('Shift sudah ditutup', 'error');
+  const closedAt = safeISODate(new Date());
+  if (!writeRecord('shifts', sessionId, { ...readShift(sessionId), status:'closed', cash_end:endCash, closed_at:closedAt })) return;
+
+  shiftData[currentShift].status = 'closed';
+shiftData[currentShift].endCash = endCash;
+shiftData[currentShift].closedAt = closedAt;
+
+// TAMBAHAN: update shiftHistory lokal
+shiftHistory.push({
+  tanggal: dateKeyFromValue(new Date()),
+  shift: currentShift,
+  cashier: shiftData[currentShift].cashier,
+  startCash: shiftData[currentShift].startCash,
+  endCash: endCash,
+  status: 'closed',
+  openedAt: shiftData[currentShift].openedAt || null,
+  closedAt: closedAt,
+  sessionId: shiftData[currentShift].sessionId
+});
+
+  const closedShift = currentShift;
+
+  // MATIKAN SHIFT AKTIF
+  currentShift = null;
+  currentView = 'home';
+
+  renderCurrentView();
+
+}
+
+// ===============================
+// DROPDOWN SUGGESTION EXPENSE
+// ===============================
+
+function initExpenseSuggestion() {
+  const inputs = document.querySelectorAll('#expenseName');
+
+  inputs.forEach(input => {
+
+    // Hindari double init
+    if (input.dataset.suggestInit === "true") return;
+    input.dataset.suggestInit = "true";
+
+    // Pastikan wrapper relative
+    if (!input.parentElement.classList.contains('suggest-wrapper')) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'relative suggest-wrapper';
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+    }
+
+    const wrapper = input.parentElement;
+
+    // Buat dropdown
+    const dropdown = document.createElement('div');
+    dropdown.className =
+      'absolute left-0 top-full z-50 w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-1 max-h-60 overflow-y-auto hidden';
+    wrapper.appendChild(dropdown);
+
+    input.addEventListener('input', function () {
+      const keyword = this.value.trim().toLowerCase();
+
+      if (!keyword) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      if (!expenses || !expenses.length) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      const uniqueNames = [...new Set(
+  expenses
+    .map(e => {
+      // Paksa ambil hanya expense_name
+      if (typeof e.expense_name === 'string') {
+        return e.expense_name.trim();
+      }
+      return null;
+    })
+    .filter(name => name && name.length > 0)
+)];
+
+      // 🔎 Cari di awal / tengah / akhir
+      const results = uniqueNames.filter(name =>
+        name.toLowerCase().includes(keyword)
+      );
+
+      if (results.length === 0) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      dropdown.innerHTML = results
+        .slice(0, 10)
+        .map(name => `
+          <div class="px-4 py-2 hover:bg-emerald-50 cursor-pointer text-sm font-semibold border-b border-gray-100 last:border-none">
+            ${html(name)}
+          </div>
+        `).join('');
+
+      dropdown.classList.remove('hidden');
+
+      dropdown.querySelectorAll('div').forEach(item => {
+        item.addEventListener('click', function () {
+          input.value = this.textContent.trim();
+          dropdown.classList.add('hidden');
+        });
+      });
+    });
+
+    // Klik luar = tutup dropdown
+    document.addEventListener('click', function (e) {
+      if (!wrapper.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+  });
+}
+
+        function cancelCloseShift() {
+            const dialog = document.getElementById('closeShiftDialog');
+            if (dialog) dialog.remove();
+        }
+
+     function applyFilters() {
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  const search = document.getElementById('searchInput').value;
+
+  if (!startDate || !endDate) {
+    showNotification('⚠Pilih periode!', 'warning');
+    return;
+  }
+
+  selectedPeriodStart = startDate;
+  selectedPeriodEnd = endDate;
+  searchQuery = search;
+
+  showNotification('Filter diterapkan!', 'success');
+
+  renderCurrentView();
+}
+
+   function getShiftByDate(shiftName, startDate, endDate) {
+  if (!shiftHistory || !shiftHistory.length) return null;
+
+  return shiftHistory
+    .filter(s => {
+      if (s.shift !== shiftName) return false;
+
+      const date = dateKeyFromValue(s.closedAt);
+      if (!date) return false;
+
+      return date >= startDate && date <= endDate;
+    })
+    .sort((a, b) => new Date(b.closedAt) - new Date(a.closedAt))[0] || null;
+}
+   
+function toggleChartData(type) {
+  chartVisibleData[type] = !chartVisibleData[type];
+
+  const button = document.getElementById(`chart-toggle-${type}`);
+  if (chartVisibleData[type]) {
+    if (type === 'Bahan Baku')
+      button.className = 'px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-gradient-to-r from-emerald-600 to-emerald-700 text-white';
+    else if (type === 'Operasional')
+      button.className = 'px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-gradient-to-r from-amber-600 to-amber-700 text-white';
+    else
+      button.className = 'px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-gradient-to-r from-blue-600 to-blue-700 text-white';
+  } else {
+    button.className = 'px-6 py-3 rounded-xl font-bold transition-all shadow-md bg-gray-200 text-gray-400';
+  }
+
+  // JANGAN updateChart (tidak ada)
+  requestAnimationFrame(() => {
+    createChart();
+  });
+}
+
+function createChart() {
+  // ===============================
+  // INIT VISIBILITY
+  // ===============================
+  if (!window.chartVisibleData) window.chartVisibleData = {};
+  CATEGORIES.forEach(cat => {
+    if (chartVisibleData[cat] === undefined) chartVisibleData[cat] = true;
+  });
+
+  const canvas = document.getElementById('expenseChart');
+  if (!canvas) return;
+
+  const todayISO = dateKeyFromValue(new Date());
+  if (!todayISO) return;
+
+  const startDate = selectedPeriodStart || todayISO;
+  const endDate = selectedPeriodEnd || todayISO;
+
+  // ===============================
+  // FILTER EXPENSES
+  // ===============================
+  const filteredExpenses = expenses.filter(exp => {
+    const dateSource = exp.createdAt || exp.timestamp;
+    if (!dateSource) return false;
+
+    const iso = safeISODate(dateSource);
+    if (!iso) return false;
+
+    const expDate = dateKeyFromValue(iso);
+    if (expDate < startDate || expDate > endDate) return false;
+
+    if (
+      searchQuery &&
+      !(exp.expense_name || '')
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase())
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+
+  if (filteredExpenses.length === 0) return;
+
+  // ===============================
+  // GROUP BY DATE + CATEGORY
+  // ===============================
+  const expensesByDate = {};
+
+  filteredExpenses.forEach(exp => {
+    const iso = safeISODate(exp.createdAt || exp.timestamp);
+    if (!iso) return;
+
+    const dateKey = dateKeyFromValue(iso);
+
+    if (!expensesByDate[dateKey]) {
+      expensesByDate[dateKey] = {};
+      CATEGORIES.forEach(cat => (expensesByDate[dateKey][cat] = 0));
+    }
+
+    if (expensesByDate[dateKey][exp.category] !== undefined) {
+      expensesByDate[dateKey][exp.category] += exp.amount;
+    }
+  });
+
+  const sortedDates = Object.keys(expensesByDate).sort();
+  if (sortedDates.length === 0) return;
+
+  const labels = sortedDates.map(d =>
+    new Date(d).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short'
+    })
+  );
+
+  // ===============================
+  // DATASETS
+  // ===============================
+  const datasets = [];
+
+  CATEGORIES.forEach(cat => {
+    if (!chartVisibleData[cat]) return;
+
+    datasets.push({
+      label: cat,
+      data: sortedDates.map(d => expensesByDate[d][cat] || 0),
+      borderWidth: 0,
+      borderRadius: 8,
+      borderSkipped: false,
+      backgroundColor: cat === 'Bahan Baku' ? '#10755e' : '#d97706',
+    });
+  });
+
+  if (datasets.length === 0) return;
+
+  // ===============================
+  // RENDER CHART
+  // ===============================
+  if (window.chartInstance) {
+    window.chartInstance.destroy();
+  }
+
+  window.chartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true }
+      }
+    }
+  });
+}
+
+function formatTanggalBackend(dateStr) {
+  const d = new Date(dateStr);
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+        function toggleCategory(id) {
+            const detail = document.getElementById(`detail-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            if (detail && icon) {
+                if (detail.classList.contains('open')) {
+                    detail.classList.remove('open');
+                    icon.style.transform = 'rotate(0deg)';
+                } else {
+                    detail.classList.add('open');
+                    icon.style.transform = 'rotate(180deg)';
+                }
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const existing = document.getElementById('toast-message');
+            if (existing) existing.remove();
+            
+            let bgColor = '#b42332';
+            if (type === 'success') bgColor = '#10b981';
+            if (type === 'warning') bgColor = '#f59e0b';
+            
+            const toast = document.createElement('div');
+            toast.id = 'toast-message';
+            toast.className = 'fixed top-6 left-1/2 transform -translate-x-1/2 px-6 py-4 rounded-2xl shadow-2xl font-bold z-50 animate-slide-in';
+            toast.style.backgroundColor = bgColor;
+            toast.style.color = 'white';
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+window.addEventListener('load', () => {
+  init();
+});
+
+    </script>
+
+</body>
+</html>

@@ -71,7 +71,9 @@ const navItems = [
   ["orders", "&#9776;", "Pesanan"],
   ["products", "&#9634;", "Produk"],
   ["stock", "", "Stok"],
-  ["reports", "&#9637;", "Laporan"],
+  ["expenses", "", "Pengeluaran"],
+  ["reports", "&#9637;", "Laporan Transaksi"],
+  ["expenseReports", "", "Laporan Pengeluaran"],
   ["settings", "", "Settings"]
 ];
 
@@ -82,7 +84,7 @@ const ROLE_DEFINITIONS = {
   },
   admin: {
     label: "Admin",
-    views: ["dashboard", "orders", "reports", "settings"]
+    views: ["dashboard", "orders", "expenses", "reports", "settings"]
   },
   manager: {
     label: "Manager",
@@ -90,7 +92,7 @@ const ROLE_DEFINITIONS = {
   },
   kasir: {
     label: "Kasir",
-    views: ["pos", "orders", "stock"]
+    views: ["pos", "orders", "stock", "expenses"]
   }
 };
 
@@ -1498,14 +1500,15 @@ function setDashboardMerchant(code) {
 }
 
 function renderMerchantScopeFilter(view, selectedCode) {
-  const dashboard = view === "dashboard";
+  const expense = view === "expenses" || view === "expenseReports";
+  const dashboard = view === "dashboard" || expense;
   const orders = view === "orders";
   const stock = view === "stock";
-  const className = dashboard || orders || stock ? view : "report";
+  const className = dashboard ? "dashboard" : orders || stock ? view : "report";
   const selectedName = selectedCode === "all" ? "Semua merchant" : (merchantByCode(selectedCode)?.name || "Merchant");
   const options = state.merchants.filter(merchant => merchant.active && !merchant.deleted);
-  if (!stock) options.unshift({ code: "all", name: "Semua merchant" });
-  const selectAction = dashboard ? "setDashboardMerchant" : orders ? "setOrdersMerchant" : stock ? "setStockMerchant" : "setReportMerchant";
+  if (!stock && !expense) options.unshift({ code: "all", name: "Semua merchant" });
+  const selectAction = expense ? "setExpenseMerchant" : dashboard ? "setDashboardMerchant" : orders ? "setOrdersMerchant" : stock ? "setStockMerchant" : "setReportMerchant";
   const themed = dashboard || orders || stock;
   const picker = themed ? `
     <details class="themed-merchant-picker" ontoggle="flushMerchantPickerRender(this)"
@@ -1692,7 +1695,7 @@ function canAccessView(id, role = activeRole()) {
 }
 
 function appAvailableViews() {
-  const views = ["dashboard", "pos", "orders", "products", "stock", "reports", "cash", "audit", "settings"];
+  const views = ["dashboard", "pos", "orders", "products", "stock", "expenses", "reports", "expenseReports", "cash", "audit", "settings"];
   if (IS_SELF_ORDER_APP) return ["selforder"];
   if (IS_POS_APP) return views.filter(id => id !== "selforder");
   return views;
@@ -4657,8 +4660,104 @@ async function retryQueuedOrderSync() {
   }
 }
 
+function expenseSyncMerchants(member = activeStaff()) {
+  if (!member) return [];
+  const access = allowedViewsForStaff(member);
+  if (!access.some(id => ["expenses","expenseReports"].includes(id)) &&
+      !(member.role === "admin" && access.includes("settings"))) return [];
+  return state.merchants.filter(m => m.active && !m.deleted &&
+    (member.role !== "kasir" || member.merchantCode === m.code));
+}
+
+function saveExpenseRecord(code, key, value) {
+  const id = expensePrefix(code) + key;
+  const previous = JSON.parse(localStorage.getItem(id));
+  const row = key === "operators" ? {users:value} : value || {_deleted:true};
+  localStorage.setItem(id, JSON.stringify({...row, _rev:previous?._rev || 0, _pending:true}));
+}
+
+function expenseSnapshot(code) {
+  const prefix = expensePrefix(code);
+  const snapshot = new Map();
+  for (const id of Object.keys(localStorage)) {
+    if (!id.startsWith(prefix)) continue;
+    const key = id.slice(prefix.length);
+    if (key !== "operators" && !/^(expenses:exp-|shifts:sess-)/.test(key)) continue;
+    const raw = localStorage.getItem(id);
+    const row = JSON.parse(raw);
+    const pending = !row._rev || row._pending;
+    snapshot.set(key, {raw, row, pending});
+  }
+  return snapshot;
+}
+
+function pendingExpenseCount() {
+  let count = 0;
+  for (const merchant of expenseSyncMerchants()) {
+    for (const record of expenseSnapshot(merchant.code).values()) if (record.pending) count++;
+  }
+  return count;
+}
+
+async function syncExpenseMerchant(code, member) {
+  const snapshot = expenseSnapshot(code);
+  const changes = [];
+  const blocked = new Set();
+  for (const [key, {row,pending}] of snapshot) {
+    if (!pending) continue;
+    if (key === "operators" && member.role !== "owner" &&
+        !(member.role === "admin" && allowedViewsForStaff(member).includes("settings"))) {
+      blocked.add(key);
+      continue;
+    }
+    const {_rev, _pending, _deleted, ...fields} = row;
+    const value = key === "operators" ? row.users || row : _deleted ? null : fields;
+    changes.push({key, value, revision:_rev || 0});
+  }
+  const {data,error} = await supabaseClient.rpc("sync_pos_expenses", {
+    p_code:code, p_staff:member.id, p_pin:member.pin, p_changes:changes
+  });
+  if (error || !data?.records || !Array.isArray(data.conflicts)) throw new Error("Sinkronisasi pengeluaran gagal.");
+  const prefix = expensePrefix(code);
+  for (const [key, result] of Object.entries(data.records)) {
+    if (blocked.has(key) || data.conflicts.includes(key)) continue;
+    if (key !== "operators" && !/^(expenses:exp-|shifts:sess-)[a-z0-9-]+$/i.test(key)) continue;
+    const original = snapshot.get(key);
+    if (original?.row._rev === result.revision && !original.pending) continue;
+    const id = prefix + key;
+    const current = localStorage.getItem(id);
+    if (current !== (original?.raw ?? null)) {
+      // A local edit during the request must stay queued against the acknowledged revision.
+      const newer = JSON.parse(current);
+      if (newer?._pending && changes.some(c => c.key === key) && newer._rev < result.revision)
+        localStorage.setItem(id, JSON.stringify({...newer,_rev:result.revision}));
+      continue;
+    }
+    const row = key === "operators" ? {users:result.value} : result.value || {_deleted:true};
+    localStorage.setItem(id, JSON.stringify({...row,_rev:result.revision}));
+  }
+  if (data.conflicts.length) return "Konflik pengeluaran. Perubahan lokal dipertahankan.";
+  if (blocked.size) return "Owner atau Admin perlu menyinkronkan data kasir.";
+  return "";
+}
+
+async function syncExpenseData() {
+  const member = activeStaff();
+  const issues = [];
+  for (const merchant of expenseSyncMerchants(member)) {
+    if (activeStaff()?.id !== member.id) throw new Error("Sesi berubah.");
+    try {
+      const issue = await syncExpenseMerchant(merchant.code,member);
+      if (issue) issues.push(merchant.name + " · " + issue);
+    } catch {
+      issues.push(merchant.name + " · Pengeluaran belum tersinkron. Data lokal tetap tersimpan.");
+    }
+  }
+  return issues.join(" ");
+}
+
 function posPendingSyncCount() {
-  return (state.syncQueue || []).length + pendingStockMovements().length;
+  return (state.syncQueue || []).length + pendingStockMovements().length + pendingExpenseCount();
 }
 
 function posSyncStatusText() {
@@ -4709,6 +4808,13 @@ async function refreshPosData() {
     }
     await processSyncQueue("pos-refresh");
     await syncPendingStockMovements("pos-refresh");
+    const expenseIssue = await syncExpenseData();
+    if (expenseIssue) {
+      state.lastDataSentAt = "";
+      await loadMasterDataFromSupabase({ reason: "pos-refresh", force: true, silent: true });
+      toast(expenseIssue, 5500);
+      return;
+    }
     if (posPendingSyncCount()) {
       const stockProblem = (state.syncQueue || []).find(item => String(item.lastError || "").includes("Stok online tidak cukup"));
       toast(stockProblem ? stockProblem.lastError : `${posPendingSyncCount()} data masih menunggu dikirim. Coba lagi saat koneksi stabil.`, 5000);
@@ -4717,7 +4823,7 @@ async function refreshPosData() {
     state.lastDataSentAt = new Date().toISOString();
     saveState();
     await loadMasterDataFromSupabase({ reason: "pos-refresh", force: true, silent: true });
-    toast("Data terkirim", 3000);
+    toast("Data tersinkronisasi", 3000);
   } catch (error) {
     console.warn("POS refresh failed", error);
     toast("Belum berhasil mengirim data. Data tersimpan di perangkat.", 4200);
@@ -7248,6 +7354,8 @@ function navIcon(id) {
     store: `<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 9h18"></path><path d="M21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9l2-6h14z"></path>`,
     stock: `<path d="M4 5h16v14H4z"></path><path d="M4 10h16"></path><path d="M9 5v14"></path><path d="M15 5v14"></path>`,
     "stock-opname": `<path d="M5 5h14v14H5z"></path><path d="M9 9h6"></path><path d="M9 13h3"></path><path d="M15 13l1.5 1.5L20 11"></path>`,
+    expenseReports: `<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/>`,
+    expenses: `<path d="M3 5h18v14H3zM3 10h18M7 15h4"/>`,
     reports: `<path d="M4 19V5"></path><path d="M8 19v-7"></path><path d="M12 19V8"></path><path d="M16 19v-4"></path><path d="M20 19V3"></path>`,
     cash: `<rect x="3" y="6" width="18" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle><path d="M6 9h.01"></path><path d="M18 15h.01"></path>`,
     audit: `<path d="M9 11l2 2 4-5"></path><path d="M20 12a8 8 0 1 1-3-6.2"></path><path d="M20 4v6h-6"></path>`,
@@ -7423,6 +7531,10 @@ async function refreshVisibleData() {
     await loadMasterDataFromSupabase({ reason: "manual-refresh", force: true });
     if (view === "dashboard") {
       await loadDashboardRefreshData(true);
+    }
+    if (view === "reports" || view === "expenseReports") {
+      const issue = await syncExpenseData();
+      if (issue) return toast(issue, 5500);
     }
     if (view === "reports") {
       const activeSection = sessionStorage.getItem("report_section") || "profit";
@@ -7950,7 +8062,9 @@ function pageTitle() {
     orders: "Pesanan",
     products: "Produk",
     stock: "Stok",
-    reports: "Laporan",
+    expenses: "Pengeluaran",
+    reports: "Laporan Transaksi",
+    expenseReports: "Laporan Pengeluaran",
     cash: "Buka dan Tutup Kas",
     audit: "Audit Log",
     settings: "Settings"
@@ -7958,6 +8072,7 @@ function pageTitle() {
 }
 
 function topActions() {
+  if (view === "expenses") return "";
   if (view === "pos") {
     const syncQueueCount = posPendingSyncCount();
     const syncStatus = posSyncStatusText();
@@ -7986,7 +8101,7 @@ function topActions() {
     </button>`;
   }
   if (view === "cash") return `<button class="btn accent" onclick="toggleCashSession()">${state.cashSession.open ? "Tutup Kas" : "Buka Kas"}</button>`;
-  if (["dashboard", "reports"].includes(view)) {
+  if (["dashboard", "reports", "expenseReports"].includes(view)) {
     return `<button class="top-sync-btn ${dataRefreshLoading ? "loading" : ""}" onclick="refreshVisibleData()" title="Refresh data" aria-label="Refresh data">${navIcon("sync")}</button>`;
   }
   return ["dashboard", "orders", "settings"].includes(view) ? "" : `<button class="btn primary" onclick="go('pos')">Transaksi Baru</button>`;
@@ -8002,11 +8117,154 @@ function route() {
     orders: renderOrders,
     products: renderProducts,
     stock: renderStockV2,
+    expenses: renderExpenses,
+    expenseReports: renderExpenses,
     reports: renderReports,
     cash: renderCash,
     audit: renderAudit,
     settings: renderSettings
   }[view]?.() || renderDashboard();
+}
+
+function expensePrefix(code) {
+  return "seblak:pengeluaran:" + encodeURIComponent(code) + ":";
+}
+
+function expenseRecords(code, table) {
+  const prefix = expensePrefix(code);
+  const date = table === 'expenses' ? 'created_at' : 'opened_at';
+  return Object.keys(localStorage).filter(k => k.startsWith(prefix + table + ':'))
+    .map(k => JSON.parse(localStorage.getItem(k))).filter(row => row && !row._deleted)
+    .sort((a,b) => Date.parse(b[date]) - Date.parse(a[date]));
+}
+
+function expenseAccess(code, menu) {
+  return activeStaff() && view === menu && canAccessView(menu) && merchantByCode(code)?.active &&
+    (activeRole() !== "kasir" || code === activePosMerchantCode());
+}
+
+function expenseMerchantCode() {
+  const selected = sessionStorage.getItem("expense_merchant");
+  return activeRole() !== "kasir" && merchantByCode(selected)?.active ? selected : activePosMerchantCode();
+}
+
+function setExpenseMerchant(code) {
+  if (!expenseAccess(code, view)) return;
+  sessionStorage.setItem("expense_merchant", code);
+  render();
+}
+
+function renderExpenses() {
+  const code = expenseMerchantCode();
+  const picker = activeRole() !== "kasir" ? renderMerchantScopeFilter(view, code) : "";
+  return `<div class="expense-shell">${picker}
+    <iframe id="expense-frame" title="${pageTitle()}" src="pages/expenses.html?outlet=${encodeURIComponent(code)}&amp;menu=${view}"></iframe></div>`;
+}
+
+function expenseOperators(code) {
+  const saved = localStorage.getItem(expensePrefix(code) + "operators");
+  if (saved) {
+    const row = JSON.parse(saved);
+    return row.users || row;
+  }
+  // Keep shifts started with the old POS login resumable until closing.
+  if (!expenseRecords(code, "shifts").some(s => s.status === "open")) return [];
+  return staffMembers().filter(m => m.role === "kasir" && m.merchantCode === code &&
+    allowedViewsForStaff(m).includes("expenses")).map(m => ({name:m.username, staffId:m.id}));
+}
+
+async function expensePinHash(pin, salt) {
+  const bytes = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", bytes.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const hash = await crypto.subtle.deriveBits({name:"PBKDF2", salt:bytes.encode(salt), iterations:600000, hash:"SHA-256"}, key, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+}
+
+async function verifyExpenseOperator(code, name, pin) {
+  if (!expenseAccess(code, "expenses") || !name || !pin) return false;
+  const user = expenseOperators(code).find(u => u.name === name);
+  if (!user) return false;
+  if (user.staffId) return staffMembers().some(m => m.id === user.staffId && m.merchantCode === code && m.pin === pin);
+  return user.hash === await expensePinHash(pin, user.salt);
+}
+
+function canManageOperators(code) {
+  return view === "settings" && ["owner", "admin"].includes(activeRole()) &&
+    canAccessView("settings") && merchantByCode(code)?.active === true;
+}
+
+function renderOperatorList(code) {
+  if (!canManageOperators(code)) return "";
+  const users = expenseOperators(code);
+  return `<section class="operator-list" data-code="${escapeHtml(code)}">
+    <header>Kasir pengeluaran<button type="button" onclick="editOperatorRow(this)">+ Tambah</button></header>
+    ${users.map((user,i) => `<div class="operator-row">
+      <span>${escapeHtml(user.name)}</span>
+      <button type="button" aria-label="Edit kasir ${escapeHtml(user.name)}" onclick="editOperatorRow(this,${i})">Edit</button>
+    </div>`).join("")}
+    <form hidden autocomplete="off" onsubmit="saveOperatorRow(event)">
+      <label>Nama kasir<input name="operatorName" maxlength="48" required></label>
+      <label>PIN<input name="operatorPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
+      <small role="alert"></small>
+      <footer><button type="button" onclick="this.form.reset();this.form.hidden=true">Batal</button><button type="submit">Simpan kasir</button></footer>
+    </form>
+  </section>`;
+}
+
+function editOperatorRow(button, index = -1) {
+  const list = button.closest(".operator-list");
+  const code = list.dataset.code;
+  if (!canManageOperators(code)) return;
+  if (expenseRecords(code,"shifts").some(s => s.status === "open")) return toast("Tutup shift sebelum mengganti kasir.");
+  const form = list.querySelector("form");
+  if (form.querySelector("[type=submit]").disabled) return;
+  const user = expenseOperators(code)[index];
+  form.dataset.index = index;
+  form.elements.operatorName.value = user?.name || "";
+  form.elements.operatorPin.value = "";
+  form.elements.operatorPin.required = !user;
+  form.elements.operatorPin.placeholder = user ? "Jika diubah" : "4–8 digit";
+  form.querySelector("small").textContent = "";
+  form.hidden = false;
+  form.elements.operatorName.focus();
+}
+
+async function saveOperatorRow(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const list = form.closest(".operator-list");
+  const code = list.dataset.code;
+  if (!canManageOperators(code)) return;
+  const index = Number(form.dataset.index);
+  const users = expenseOperators(code);
+  const name = form.elements.operatorName.value.trim();
+  const pin = form.elements.operatorPin.value;
+  const error = form.querySelector("small");
+  const others = users.filter((_,i) => i !== index);
+  if (!name || others.some(u => u.name.toLowerCase() === name.toLowerCase()))
+    return error.textContent = "Gunakan nama kasir yang berbeda.";
+  const submit = form.querySelector("[type=submit]");
+  submit.disabled = true;
+  try {
+    const entry = {...users[index], name};
+    if (pin) {
+      for (const user of others) {
+        if (await expensePinHash(pin,user.salt) === user.hash)
+          return error.textContent = "PIN sudah dipakai kasir lain.";
+      }
+      entry.salt = crypto.randomUUID();
+      entry.hash = await expensePinHash(pin,entry.salt);
+    }
+    if (!form.isConnected || form.hidden || !entry.hash || !canManageOperators(code)) return;
+    if (expenseRecords(code,"shifts").some(s => s.status === "open")) return error.textContent = "Shift sedang aktif.";
+    if (JSON.stringify(users) !== JSON.stringify(expenseOperators(code))) return error.textContent = "Data berubah. Muat ulang halaman.";
+    users[index < 0 ? users.length : index] = entry;
+    saveExpenseRecord(code, "operators", users);
+    list.outerHTML = renderOperatorList(code);
+    toast("Kasir tersimpan di perangkat ini.");
+  } catch {
+    error.textContent = "Kasir gagal disimpan di perangkat ini.";
+  } finally { submit.disabled = false; }
 }
 
 function renderAccessDenied() {
@@ -8277,7 +8535,6 @@ function saveMerchantFormDraft(form) {
   sessionStorage.setItem(merchantFormDraftKey(editCode), JSON.stringify({
     name: String(data.get("merchantName") || ""),
     username: String(data.get("merchantUsername") || ""),
-    pin: String(data.get("merchantPin") || ""),
     menuAccess: filteredAccessViews(data.getAll("merchantAccess").map(value => String(value || "")))
   }));
 }
@@ -8310,22 +8567,18 @@ async function saveMerchant(event) {
   const data = new FormData(form);
   const editCode = normalizeMerchantCode(data.get("merchantEditCode"));
   const name = String(data.get("merchantName") || "").trim();
-  const username = String(data.get("merchantUsername") || "").trim();
-  const pin = String(data.get("merchantPin") || "").trim();
   const menuAccess = filteredAccessViews(data.getAll("merchantAccess").map(value => String(value || "")));
   const loginKey = value => String(value || "").trim().toLowerCase().replace(/\s+/g, "");
   normalizeMerchantState();
   const existing = editCode ? merchantByCode(editCode) : null;
   if (editCode && !existing) return toast("Merchant tidak ditemukan.");
   const code = existing?.code || newMerchantCode();
-  const cashier = state.staff.members.find(member => member.role === "kasir" && member.merchantCode === code);
-  if (!name || !username || (!cashier && !pin) || (pin && !/^\d{4,8}$/.test(pin))) {
-    toast("Isi nama, username, dan PIN 4-8 digit.");
-    return;
-  }
-  if (state.staff.members.some(member => member.id !== cashier?.id && loginKey(member.username || member.name || member.id) === loginKey(username))) {
-    toast("Username sudah digunakan akun lain.");
-    return;
+  const member = state.staff.members.find(m => m.role === "kasir" && m.merchantCode === code);
+  const username = String(data.get("merchantUsername") || "").trim();
+  const pin = String(data.get("merchantPin") || "").trim() || member?.pin || "";
+  if (!name || !username || !/^\d{4,8}$/.test(pin)) return toast("Isi nama merchant, username dan PIN 4-8 digit.");
+  if (state.staff.members.some(m => m.id !== member?.id && loginKey(m.username || m.name || m.id) === loginKey(username))) {
+    return toast("Username sudah digunakan akun lain.");
   }
   if (!menuAccess.length) {
     toast("Pilih minimal satu akses menu untuk merchant ini.");
@@ -8338,15 +8591,9 @@ async function saveMerchant(event) {
     merchant.name = name;
     merchant.updatedAt = new Date().toISOString();
     if (!existing) state.merchants.push(merchant);
-    if (cashier) {
-      cashier.username = username;
-      cashier.name = username;
-      if (pin) cashier.pin = pin;
-      cashier.active = true;
-      cashier.menuAccess = menuAccess;
-    } else {
-      state.staff.members.push({ id: uid(), username, name: username, role: "kasir", pin, active: true, merchantCode: code, menuAccess });
-    }
+    const account = member || { id: uid(), role: "kasir", merchantCode: code };
+    Object.assign(account, { username, name: username, pin, active: true, menuAccess });
+    if (!member) state.staff.members.push(account);
     state.staff.remoteSynced = true;
     state.merchantUi = { adding: false, editingCode: "" };
     sessionStorage.removeItem(merchantFormDraftKey(editCode));

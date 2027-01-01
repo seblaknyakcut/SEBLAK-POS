@@ -1172,30 +1172,13 @@ function profitShiftTimeLabel(session) {
   return "-";
 }
 
-function profitShiftNonCashTotal(rows) {
-  return rows.reduce((sum, item) => {
-    const qrisAmount = orderQrisAmount(item.bucket);
-    if (qrisAmount > 0) return sum + qrisAmount;
-    const paymentMethod = String(item.bucket.paymentMethod || "").toLowerCase();
-    if (!paymentMethod || paymentMethod === "tunai" || paymentMethod === "campuran" || paymentMethod.includes("cash dan piutang")) return sum;
-    return sum + Number(item.bucket.total || 0);
-  }, 0);
-}
-
-function profitShiftValidation(shiftKey, cashStart, cashEnd, expenseTotal, rows) {
-  const nonCashTotal = profitShiftNonCashTotal(rows);
-  const expectedOmzet = rows.reduce((sum, item) => sum + Number(item.bucket.total || 0), 0);
-  const actualOmzet = shiftKey === "shift2"
-    ? cashEnd - cashStart + expenseTotal + nonCashTotal
-    : cashEnd + expenseTotal + nonCashTotal;
-  const difference = actualOmzet - expectedOmzet;
-  return {
-    nonCashTotal,
-    expectedOmzet,
-    actualOmzet,
-    difference,
-    isBalanced: Math.abs(difference) < 1
-  };
+function shiftCashCheck(session, rows, expenses) {
+  const cash = rows.reduce((sum, row) => sum + orderCashAmount(row.bucket), 0);
+  const spent = expenses.filter(e => e.session_id === session.session_id && e.shift === session.shift)
+    .reduce((sum, e) => sum + Number(e.amount), 0);
+  const expected = Number(session.cash_start) + cash - spent;
+  const difference = session.status === "closed" && session.cash_end != null ? Number(session.cash_end) - expected : null;
+  return { cash, spent, expected, difference };
 }
 
 function signedMoney(value) {
@@ -1210,92 +1193,22 @@ function profitRowTime(item) {
   return Number.isNaN(time) ? 0 : time;
 }
 
-function profitShiftCloseTime(sessions, fallbackTime = 0) {
-  const closeTimes = (sessions || [])
-    .map(session => session.closedAt ? new Date(session.closedAt).getTime() : 0)
-    .filter(time => Number.isFinite(time) && time > 0);
-  if (closeTimes.length) return Math.max(...closeTimes);
-  return fallbackTime;
-}
-
-function profitExpenseTime(expense) {
-  const date = new Date(expense?.createdAt || expense?.tanggal || 0);
-  const time = date.getTime();
-  return Number.isNaN(time) ? 0 : time;
-}
-
-function profitAssignRowsByShiftCloseBoundary(rows, sessions, range) {
-  const grouped = { shift1: [], shift2: [], unmatched: [] };
-  const hasShift1 = Boolean((sessions.shift1 || []).length);
-  const hasShift2 = Boolean((sessions.shift2 || []).length);
-  if (!hasShift1 && !hasShift2) {
-    grouped.unmatched = rows;
-    return grouped;
-  }
-  const rangeEnd = range?.end ? range.end.getTime() : Number.POSITIVE_INFINITY;
-  const shift1Close = profitShiftCloseTime(sessions.shift1, rangeEnd);
-  const shift2Close = profitShiftCloseTime(sessions.shift2, rangeEnd);
-  rows.forEach(item => {
-    const time = profitRowTime(item);
-    if (hasShift1 && time <= shift1Close) {
-      grouped.shift1.push(item);
-      return;
-    }
-    if (hasShift2 && time <= shift2Close) {
-      grouped.shift2.push(item);
-      return;
-    }
-    if (hasShift2) grouped.shift2.push(item);
-    else grouped.unmatched.push(item);
-  });
-  return grouped;
-}
-
-function profitAssignExpensesByShiftCloseBoundary(expenses, sessions, range) {
-  const grouped = { shift1: [], shift2: [], unmatched: [] };
-  const hasShift1 = Boolean((sessions.shift1 || []).length);
-  const hasShift2 = Boolean((sessions.shift2 || []).length);
-  const representedSessionIds = new Set([
-    ...(sessions.shift1 || []),
-    ...(sessions.shift2 || [])
-  ].map(session => session.sessionId).filter(Boolean));
-  const rangeEnd = range?.end ? range.end.getTime() : Number.POSITIVE_INFINITY;
-  const shift1Close = profitShiftCloseTime(sessions.shift1, rangeEnd);
-  const shift2Close = profitShiftCloseTime(sessions.shift2, rangeEnd);
-  (expenses || []).forEach(expense => {
-    if (expense.sessionId && representedSessionIds.has(expense.sessionId)) return;
-    const hintedShift = String(expense.shift || "").toLowerCase();
-    if (hintedShift === "shift1" || hintedShift === "shift2") {
-      grouped[hintedShift].push(expense);
-      return;
-    }
-    const time = profitExpenseTime(expense);
-    if (hasShift1 && time <= shift1Close) {
-      grouped.shift1.push(expense);
-      return;
-    }
-    if (hasShift2 && time <= shift2Close) {
-      grouped.shift2.push(expense);
-      return;
-    }
-    if (hasShift2) grouped.shift2.push(expense);
-    else grouped.unmatched.push(expense);
-  });
-  return grouped;
-}
-
-function renderProfitShiftBadge(shiftKey, sessions, rows, extraExpenses = []) {
-  const label = profitShiftLabel(shiftKey);
-  const cashiers = [...new Set(sessions.map(session => session.cashier).filter(Boolean))].join(", ") || "-";
-  const times = sessions.map(profitShiftTimeLabel).filter(Boolean).join(" / ") || "-";
-  const cashStart = sessions.reduce((sum, session) => sum + Number(session.cashStart || 0), 0);
-  const cashEnd = sessions.reduce((sum, session) => sum + Number(session.cashEnd || 0), 0);
-  const expenseTotal = sessions.reduce((sum, session) => sum + Number(session.expenseTotal || 0), 0) + extraExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+function renderProfitShiftBadge(session, rows, expenses, merchant) {
+  const shiftKey = session.shift;
+  const label = merchant.name + " · " + profitShiftLabel(shiftKey);
+  const cashiers = session.cashier;
+  const times = profitShiftTimeLabel({ openedAt: session.opened_at, closedAt: session.closed_at });
+  const { cash, spent, expected, difference } = shiftCashCheck(session, rows, expenses);
   const omzet = rows.reduce((sum, item) => sum + Number(item.bucket.total || 0), 0);
-  const validation = profitShiftValidation(shiftKey, cashStart, cashEnd, expenseTotal, rows);
-  const validationClass = validation.isBalanced ? "is-balanced" : "is-different";
-  const validationLabel = validation.isBalanced ? "Kas Pas" : "Selisih";
-  const validationValue = validation.isBalanced ? "Pas" : signedMoney(validation.difference);
+  const incomplete = rows.some(({ bucket }) => {
+    const method = String(bucket.paymentMethod || "").toLowerCase();
+    return !method || method === "belum dipilih" ||
+      (method === "campuran" && orderCashAmount(bucket) + orderQrisAmount(bucket) !== Number(bucket.total));
+  }) || todayKey(session.closed_at || new Date()) !== session.tanggal || reportDataLoading() || supabaseReportsLoading;
+  const pending = difference == null || incomplete;
+  const validationClass = pending ? "" : difference === 0 ? "is-balanced" : "is-different";
+  const validationLabel = difference == null ? "Berjalan" : incomplete ? "Data belum lengkap" : difference === 0 ? "Kas Pas" : difference < 0 ? "Kas Kurang" : "Kas Lebih";
+  const validationValue = pending ? "—" : signedMoney(difference);
   const metric = (title, value) => `
     <span>
       <small>${escapeHtml(title)}</small>
@@ -1316,35 +1229,41 @@ function renderProfitShiftBadge(shiftKey, sessions, rows, extraExpenses = []) {
         </em>
       </div>
       <div class="profit-shift-card-metrics">
-        ${metric("Total QRIS", money(validation.nonCashTotal))}
-        ${metric("Kas Akhir", sessions.some(session => session.cashEnd != null) ? money(cashEnd) : "-")}
-        ${metric("Pengeluaran", money(expenseTotal))}
-        ${metric("Omset", money(omzet))}
+        ${metric("Kas Awal", money(session.cash_start))}
+        ${metric("Tunai", money(cash))}
+        ${metric("Nontunai", money(omzet - cash))}
+        ${metric("Pengeluaran", money(spent))}
+        ${metric("Kas Seharusnya", incomplete ? "—" : money(expected))}
+        ${metric("Kas Akhir", difference == null ? "—" : money(session.cash_end))}
+        ${metric("Omzet", money(omzet))}
+        ${metric("Transaksi", String(rows.length))}
       </div>
     </section>
   `;
 }
 
 function renderProfitRowsWithShiftBadges(rows, range) {
-  if (typeof legacyCashierShiftSummary !== "function") return rows.map(item => item.html).join("");
-  const summary = legacyCashierShiftSummary(range);
-  const sessions = {
-    shift1: summary.byShift?.shift1?.sessions || [],
-    shift2: summary.byShift?.shift2?.sessions || []
-  };
-  const grouped = profitAssignRowsByShiftCloseBoundary(rows, sessions, range);
-  const groupedExpenses = profitAssignExpensesByShiftCloseBoundary(summary.expenses || [], sessions, range);
+  const selected = reportMerchantCode();
   const sections = [];
-  ["shift1", "shift2"].forEach(shiftKey => {
-    if (!grouped[shiftKey].length) return;
-    sections.push(renderProfitShiftBadge(shiftKey, sessions[shiftKey], grouped[shiftKey], groupedExpenses[shiftKey]));
-    sections.push(grouped[shiftKey].map(item => item.html).join(""));
-  });
-  if (grouped.unmatched.length) {
-    if (sections.length) sections.push(renderProfitShiftBadge("", [], grouped.unmatched, groupedExpenses.unmatched));
-    sections.push(grouped.unmatched.map(item => item.html).join(""));
+  const remaining = new Set(rows);
+  for (const merchant of state.merchants.filter(m => selected === "all" || m.code === selected)) {
+    const sessions = expenseRecords(merchant.code, "shifts").filter(s => s.tanggal === todayKey(range.start)).reverse();
+    if (!sessions.length) continue;
+    const expenses = expenseRecords(merchant.code, "expenses");
+    for (const session of sessions) {
+      const start = Date.parse(session.opened_at);
+      const end = session.closed_at ? Date.parse(session.closed_at) : Date.now();
+      const matched = rows.filter(row => remaining.has(row) && row.bucket.merchantCode === merchant.code &&
+        profitRowTime(row) >= start && profitRowTime(row) <= end);
+      sections.push(renderProfitShiftBadge(session, matched, expenses, merchant));
+      for (const row of matched) {
+        remaining.delete(row);
+        sections.push(row.html);
+      }
+    }
   }
-  return sections.join("");
+  if (sections.length && remaining.size) sections.push("<strong>Transaksi di luar shift</strong>");
+  return sections.join("") + [...remaining].map(row => row.html).join("");
 }
 
 function renderProfitLossDrill() {
@@ -1382,6 +1301,7 @@ function renderProfitLossDrill() {
     transactionListRange = { start: startOfLocalDay(todayDateKey), end: endOfLocalDay(todayDateKey) };
     buckets = recordsForRange(transactionListRange.start, transactionListRange.end).map(record => ({
       id: reportRecordKey(record),
+      merchantCode: merchantCodeForOrder(record),
       label: shortOrderNumber(record.number),
       count: 1,
       total: record.total,
@@ -1468,6 +1388,7 @@ function renderProfitLossDrill() {
     transactionListRange = { start: startOfLocalDay(selectedDateKey), end: endOfLocalDay(selectedDateKey) };
     buckets = recordsForRange(transactionListRange.start, transactionListRange.end).map(record => ({
       id: reportRecordKey(record),
+      merchantCode: merchantCodeForOrder(record),
       label: shortOrderNumber(record.number),
       count: 1,
       total: record.total,

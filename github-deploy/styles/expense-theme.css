@@ -1,0 +1,94 @@
+:root{font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:#112d27;--green:#10755e;--edge:#d7e7e1}
+body{margin:0;background:transparent;overflow-wrap:anywhere;scrollbar-width:thin}
+button,summary{cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #55bd9d;outline-offset:2px}
+svg{flex-shrink:0}
+.expense-home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.day-spend,.report-summary,.gradient-primary{background:linear-gradient(115deg,#0d5347,#098266);color:#fff}
+.day-spend,.report-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:18px;padding:18px 20px;gap:12px;position:relative;overflow:hidden}
+.day-spend:before,.report-summary:before{content:"";position:absolute;right:-105px;top:-150px;width:345px;height:345px;border:36px solid #ffffff09;border-radius:50%;box-shadow:0 0 0 36px #ffffff08;pointer-events:none}
+.day-spend span,.report-summary small{font-size:13px;color:#dafff2;font-weight:500}
+.day-spend strong,.report-summary strong{display:block;font-size:clamp(24px,5vw,32px);letter-spacing:-.7px;line-height:1.3;margin-top:4px}
+.day-clock{text-align:right}
+.day-clock b{display:block;font-size:14px}
+.day-spend footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #ffffff38;padding-top:10px;font-size:12px}
+.day-spend footer span{font-size:11px}
+.shift-title,.shift-box header,.shift-go{display:flex;align-items:center;gap:10px}
+.shift-title{justify-content:space-between;margin:17px 0 10px}
+.shift-title h1,.shift-box h2{font-size:18px;font-weight:750;letter-spacing:-.4px}
+.shift-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+.shift-box,.glass-effect,.card-modern{background:white;border:1px solid var(--edge);border-radius:17px;padding:16px;box-shadow:0 2px 5px #0a523908;backdrop-filter:none}
+.shift-box{display:grid;gap:16px}
+.shift-box p,.setup-note{font-size:13px;color:#586f68}
+.shift-symbol{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;color:#ae6207;background:#fff3d4}
+.shift2 .shift-symbol{background:#e7edff;color:#3f60af}
+.shift-symbol svg{width:24px;height:24px}
+.shift-state{margin-left:auto;color:var(--green);font-size:12px;font-weight:650;background:#e4f7ef;border-radius:20px;padding:5px 9px}
+.shift-go{align-self:end;justify-content:center;background:var(--green);color:white;padding:11px;font-weight:700;border-radius:11px}
+.shift-go:disabled{background:#edf2f1;color:#657b74;cursor:default}
+.setup-note{margin-bottom:12px}
+.report-summary{grid-template-columns:minmax(0,1fr);margin-bottom:12px}
+.expense-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;padding:0 13px;position:relative}
+.expense-breakdown.sources{background:#06483d;border-radius:12px;padding-block:11px}
+.expense-breakdown h4{grid-column:1/-1;margin:0;font-size:14px;font-weight:750;color:white}
+.expense-breakdown small{color:#c8eee2}
+.report-summary strong{font-size:clamp(14px,2.2vw,19px)}
+.report-summary>div:first-child{grid-column:1/-1;padding-inline:13px}
+.report-summary>div:first-child strong{font-size:25px}
+
+.entry-admin summary{font-weight:700;color:var(--green)}
+.entry-admin>div{margin-top:16px}
+.card-modern{margin-bottom:12px}
+.input-modern{border:1px solid #cfdedb;background:#f8fbfa;color:#132f29;font-weight:500;min-width:0;font-size:15px}
+.input-modern:focus{border-color:#148668;box-shadow:0 0 0 3px #0c90791c}
+button.gradient-primary,.gradient-primary.card-modern,.shift-active .shift-summary{background:var(--green);border-color:transparent}
+button.gradient-primary{font-size:15px;padding:12px;border-radius:11px}
+.shadow-lg,.shadow-xl{box-shadow:none}
+#app>.min-h-full,.shift-active#app,#app .shift-active{padding:0;align-items:flex-start}
+#app .text-3xl{font-size:21px;line-height:1.3}
+#app .text-2xl{font-size:17px;line-height:1.35}
+#app .mb-6,#app .mb-8{margin-bottom:14px}
+#app .text-emerald-800,.period-trigger b{color:var(--green)}
+#app .bg-emerald-100,.cal-row button,#calDays button.selected{background:#e3f5ef;color:#09634e}
+#app .bg-emerald-50{background:#eefaf6}
+#app .bg-emerald-700,#app .bg-emerald-800,#app .bg-emerald-900{background:#10755e}
+#app .period-trigger{border:1px solid var(--edge);background:#f2faf6}
+#app .period-trigger b{font-size:14px}
+#app .period-trigger span{min-width:0}
+#app [onclick*="deleteExpense"],#app [onclick*="DeleteConfirm"]{color:#ad2c30;background:#fff2f2}
+#app .shift-summary .badge-modern{color:#fff}
+body>.fixed,.fixed.inset-0{overflow:auto}
+body>.fixed>.card-modern,.fixed.inset-0>.card-modern{margin:auto}
+@media(max-width:560px){
+ .day-spend,.report-summary{padding:15px}
+ .report-summary{gap:10px}
+ .report-summary strong{font-size:16px}
+ .shift-box{padding:13px;gap:13px}
+ #app .card-modern{padding:14px}
+ #app .admin-fields{grid-template-columns:minmax(0,1fr);gap:10px}
+ #app .admin-fields>div{grid-column:auto}
+ #app .text-xl{font-size:16px}
+ #app .p-6{padding:14px}
+ #app .px-6{padding-inline:12px}
+}
+@media(max-width:330px){.shift-box header{gap:6px}.shift-box p,.shift-state{font-size:11px}.shift-state{padding:4px 6px}.shift-symbol{width:33px;height:35px}.day-spend span{font-size:11px}}
+#app :is(.shift-day,.shift-night,.admin-day){background:rgb(6 125 85 / 20%);border:1px solid #a3d8c2;color:#074c38}
+#app .report-body :is(.shift-day,.shift-night,.admin-day) :is(span,div){color:inherit}
+#app .text-emerald-900,#app .text-emerald-800{color:#10513f}
+
+#app .shift-summary .text-white{color:white}
+#app .shift-summary>.grid>div{background:#064d40;border:1px solid #ffffff17;border-radius:12px}
+.report-body h3,.shift-active h3{display:flex;align-items:center;gap:8px}
+.report-body h3 svg,.shift-active h3 svg,.shift-summary .badge-modern svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.report-body h3 svg,.shift-active h3 svg{color:var(--green)}
+.shift-summary .badge-modern svg{width:15px;height:15px}
+.shift-summary .badge-modern{gap:5px}
+
+.shift-active .shift-panel{background:rgb(6 77 64 / 20%);border-color:transparent}
+.shift-panel>h3,.shift-panel>h3 svg,.shift-panel label,.shift-panel>.text-center>p{color:#123d34}
+.shift-panel button.gradient-primary{background:#063f35}
+.shift-summary>.grid p:first-child{display:flex;align-items:center;justify-content:center;gap:5px}
+.shift-summary>.grid svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.report-summary .summary-label{display:flex;align-items:center;gap:7px}
+.summary-label svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

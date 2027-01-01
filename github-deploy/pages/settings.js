@@ -408,38 +408,37 @@ function renderMerchantSettingsCard() {
   const formVisible = Boolean(editing || state.merchantUi?.adding);
   const cashier = editing ? staffMembers().find(member => member.role === "kasir" && member.merchantCode === editing.code) : null;
   const draft = formVisible ? readMerchantFormDraft(editing?.code || "") : {};
+  const form = formVisible ? `
+        <form id="merchantForm" class="staff-add-form merchant-form" autocomplete="off" onsubmit="saveMerchant(event)">
+          <input type="hidden" name="merchantEditCode" value="${escapeHtml(editing?.code || "")}" />
+          <label>Nama merchant<input class="input" name="merchantName" autocomplete="off" placeholder="Nama merchant" aria-label="Nama merchant" value="${escapeHtml(draft.name ?? editing?.name ?? "")}" oninput="saveMerchantFormDraft(this.form)" required /></label>
+          <label>Username<input class="input" name="merchantUsername" autocomplete="off" placeholder="Username" aria-label="Username" value="${escapeHtml(draft.username ?? cashier?.username ?? "")}" oninput="saveMerchantFormDraft(this.form)" required /></label>
+          <label>PIN<input class="input" name="merchantPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="${cashier ? "Kosongkan jika tetap" : "PIN"}" aria-label="PIN" minlength="4" maxlength="8" oninput="saveMerchantFormDraft(this.form)" ${cashier ? "" : "required"} /></label>
+          ${renderStaffAccessPicker(cashier || { role: "kasir", menuAccess: ROLE_DEFINITIONS.kasir.views }, draft, "merchantAccess", "Akses menu merchant")}
+          <footer><button class="btn" type="button" onclick="cancelMerchantEdit()">Batal</button>
+          <button class="btn accent" type="submit">Simpan merchant</button></footer>
+        </form>` : "";
   return `
     <section class="settings-panel settings-single-panel merchant-settings-panel">
       <div class="section-title staff-title">
-        <div><h3>Merchant</h3></div>
-        <button class="btn accent staff-title-action" type="${formVisible ? "submit" : "button"}" ${formVisible ? `form="merchantForm"` : `onclick="openMerchantAddForm()"`}>
-          ${formVisible ? "Simpan" : "+ Merchant"}
-        </button>
+        <h3>Merchant</h3>
+        ${formVisible ? "" : '<button class="btn accent staff-title-action" type="button" onclick="openMerchantAddForm()">+ Merchant</button>'}
       </div>
-      ${formVisible ? `
-        <form id="merchantForm" class="staff-add-form merchant-form" autocomplete="off" onsubmit="saveMerchant(event)">
-          <input type="hidden" name="merchantEditCode" value="${escapeHtml(editing?.code || "")}" />
-          <input class="input" name="merchantName" autocomplete="off" placeholder="Nama merchant" aria-label="Nama merchant" value="${escapeHtml(draft.name ?? editing?.name ?? "")}" oninput="saveMerchantFormDraft(this.form)" required />
-          <input class="input" name="merchantUsername" autocomplete="off" placeholder="Username merchant" aria-label="Username merchant" value="${escapeHtml(draft.username ?? cashier?.username ?? "")}" oninput="saveMerchantFormDraft(this.form)" required />
-          <input class="input" name="merchantPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="${cashier ? "PIN baru (opsional)" : "PIN merchant"}" aria-label="PIN merchant" minlength="4" maxlength="8" value="${escapeHtml(draft.pin || "")}" oninput="saveMerchantFormDraft(this.form)" ${cashier ? "" : "required"} />
-          <button class="btn" type="button" onclick="cancelMerchantEdit()">Batal</button>
-          ${renderStaffAccessPicker(cashier || { role: "kasir", menuAccess: ROLE_DEFINITIONS.kasir.views }, draft, "merchantAccess", "Akses menu merchant")}
-        </form>
-      ` : ""}
+      ${!editing ? form : ""}
       <div class="staff-list merchant-list">
-        ${merchants.filter(merchant => !merchant.deleted).map(merchant => {
-          const account = staffMembers().find(member => member.role === "kasir" && member.merchantCode === merchant.code);
-          return `
-            <article class="staff-member-card merchant-member-card ${merchant.active ? "" : "is-inactive"}">
-              <span>${staffInitials(merchant.name)}</span>
-              <div>
-                <strong>${escapeHtml(merchant.name)}</strong>
-                <small>${account ? `Username: ${escapeHtml(account.username)} &middot; ${allowedViewsForStaff(account).length} menu` : "Belum ada akun merchant"}${merchant.active ? "" : " &middot; Nonaktif"}</small>
-              </div>
-              <button class="btn" type="button" onclick="editMerchant('${escapeHtml(merchant.code)}')">${account ? "Edit" : "Buat Akun"}</button>
-              <button class="btn danger-lite" type="button" ${merchant.code === DEFAULT_MERCHANT_CODE ? "disabled title='Merchant utama tidak dapat dihapus'" : ""} onclick="confirmRemoveMerchant('${escapeHtml(merchant.code)}')">Hapus</button>
-            </article>
-          `;
+        ${merchants.filter(m => !m.deleted).map(merchant => {
+          const account = staffMembers().find(m => m.role === "kasir" && m.merchantCode === merchant.code);
+          const selected = editing?.code === merchant.code;
+          return `<article class="staff-member-card merchant-member-card ${selected ? "editing" : ""} ${merchant.active ? "" : "is-inactive"}">
+            <span>${staffInitials(merchant.name)}</span>
+            <div><strong>${escapeHtml(merchant.name)}</strong>
+              <small>${account ? `POS: ${escapeHtml(account.username)} &middot; ${allowedViewsForStaff(account).length} menu` : "Belum ada akun merchant"}${merchant.active ? "" : " &middot; Nonaktif"}</small>
+            </div>
+            <button class="btn" type="button" data-code="${escapeHtml(merchant.code)}" onclick="editMerchant(this.dataset.code)" ${selected ? "disabled" : ""}>${account ? "Edit" : "Buat Akun"}</button>
+            <button class="btn danger-lite" type="button" data-code="${escapeHtml(merchant.code)}" ${merchant.code === DEFAULT_MERCHANT_CODE || selected ? "disabled" : ""} onclick="confirmRemoveMerchant(this.dataset.code)">Hapus</button>
+            ${selected ? form : ""}
+            ${renderOperatorList(merchant.code)}
+          </article>`;
         }).join("")}
       </div>
     </section>
