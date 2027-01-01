@@ -481,7 +481,6 @@ window.addEventListener("online", async () => {
   }
   loadStoreSettingsFromSupabase({ reason: "online", force: true });
   loadMasterDataFromSupabase({ reason: "online" });
-  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
   refreshLimitedStockReservations({ reason: "online", reconcile: true });
   requestLiveOrderRefresh({ reason: "online", force: true, silent: true });
   scheduleAutomaticOperationalCleanup("online");
@@ -498,7 +497,6 @@ document.addEventListener("visibilitychange", () => {
     .then(() => processSyncQueue("visible"))
     .then(() => syncPendingStockMovements("visible"))
     .catch(error => console.warn("Visible sync will retry", error));
-  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
   scheduleNativePushTokenRegistration("visible", { force: true });
   requestLiveOrderRefresh({ reason: "visibility", force: true, silent: true });
 });
@@ -508,7 +506,6 @@ setInterval(() => {
     .then(() => processSyncQueue("interval"))
     .then(() => syncPendingStockMovements("interval"))
     .catch(error => console.warn("Background sync will retry", error));
-  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
 }, 60000);
 setInterval(() => pollRealtimeFallback(), EGRESS_SAVER_POLL_INTERVAL_MS);
 setInterval(() => scheduleNativePushTokenRegistration("interval"), 180000);
@@ -2045,7 +2042,6 @@ function initSupabase() {
     scheduleAutomaticOperationalCleanup("supabase-ready");
     scheduleNativePushTokenRegistration("supabase-ready", { force: true });
     if (view === "reports") requestActiveReportData();
-    if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
     renderWhenInteractionIdle();
   });
   supabaseClient.auth.onAuthStateChange((_event, session) => {
@@ -8158,41 +8154,7 @@ function setExpenseMerchant(code) {
   render();
 }
 
-const expenseViewSyncAt = new Map();
-const expenseMerchantSyncTasks = new Map();
-
-function expenseSyncedSignature(code) {
-  const prefix = expensePrefix(code);
-  return Object.keys(localStorage)
-    .filter(key => key.startsWith(prefix))
-    .sort()
-    .map(key => {
-      let row = null;
-      try { row = JSON.parse(localStorage.getItem(key) || "null"); } catch { return ""; }
-      if (!row || row._pending) return "";
-      const {_rev, _pending, ...data} = row;
-      return key + ":" + JSON.stringify(data);
-    })
-    .filter(Boolean)
-    .join("|");
-}
-
-function reloadExpenseFrame() {
-  const frame = document.getElementById("expense-frame");
-  if (!frame) return;
-  const src = frame.getAttribute("src") || "";
-  frame.src = src + (src.includes("?") ? "&" : "?") + "_sync=" + Date.now();
-}
-
-function runExpenseMerchantSync(code, member) {
-  const key = code + "|" + member.id;
-  if (expenseMerchantSyncTasks.has(key)) return expenseMerchantSyncTasks.get(key);
-  const task = syncExpenseMerchant(code, member).finally(() => expenseMerchantSyncTasks.delete(key));
-  expenseMerchantSyncTasks.set(key, task);
-  return task;
-}
-
-async function syncExpenseRecordsInBackground(code, options = {}) {
+async function syncExpenseRecordsInBackground(code) {
   const member = activeStaff();
   if (!member || navigator.onLine === false) return null;
   if (!expenseSyncMerchants(member).some(m => m.code === code)) return "";
@@ -8203,56 +8165,52 @@ async function syncExpenseRecordsInBackground(code, options = {}) {
     return null;
   }
   if (!canAttemptSupabaseSync() || activeStaff()?.id !== member.id) return null;
-  const before = options.reloadFrame ? expenseSyncedSignature(code) : "";
-  let issue = "";
   try {
-    issue = await runExpenseMerchantSync(code, member);
+    const issue = await syncExpenseMerchant(code, member);
+    if (issue) console.warn("Expense sync issue", code, issue);
+    return issue;
   } catch (error) {
     console.warn("Expense sync failed", code, error?.message || error);
     return null;
   }
-  if (issue) console.warn("Expense sync issue", code, issue);
-  if (options.reloadFrame && activeStaff()?.id === member.id &&
-      ["expenses", "expenseReports"].includes(view) &&
-      expenseMerchantCode() === code &&
-      expenseSyncedSignature(code) !== before) {
-    reloadExpenseFrame();
-  }
-  return issue;
-}
-
-function queueExpenseViewSync(code) {
-  if (!["expenses", "expenseReports"].includes(view)) return;
-  const now = Date.now();
-  if (now - (expenseViewSyncAt.get(code) || 0) < 3000) return;
-  expenseViewSyncAt.set(code, now);
-  setTimeout(() => {
-    syncExpenseRecordsInBackground(code, { reloadFrame: true })
-      .then(issue => {
-        if (issue === null && ["expenses", "expenseReports"].includes(view)) expenseViewSyncAt.delete(code);
-      })
-      .catch(error => console.warn("Expense view sync failed", error?.message || error));
-  }, 0);
 }
 
 function renderExpenses() {
   const code = expenseMerchantCode();
   const picker = activeRole() !== "kasir" ? renderMerchantScopeFilter(view, code) : "";
-  queueExpenseViewSync(code);
   return `<div class="expense-shell">${picker}
     <iframe id="expense-frame" title="${pageTitle()}" src="pages/expenses.html?outlet=${encodeURIComponent(code)}&amp;menu=${view}"></iframe></div>`;
 }
 
 function expenseOperators(code, options = {}) {
   const saved = localStorage.getItem(expensePrefix(code) + "operators");
-  const row = saved ? JSON.parse(saved) : null;
-  const users = row ? (row.users || row) : [];
+  let raw = [];
+  try {
+    const row = saved ? JSON.parse(saved) : null;
+    raw = Array.isArray(row) ? row : (Array.isArray(row?.users) ? row.users : []);
+  } catch {}
+  const users = raw.filter(u => u && typeof u === "object" && String(u.name || "").trim());
   if (options.includeStaffAccounts === false) return users;
-  const names = new Set(users.map(u => String(u.name || "").toLowerCase()));
-  const accounts = staffMembers().filter(m => m.role === "kasir" && m.merchantCode === code &&
-    allowedViewsForStaff(m).includes("expenses") && !names.has(String(m.username || "").toLowerCase()))
-    .map(m => ({name:m.username, staffId:m.id}));
-  return [...users, ...accounts];
+  const accounts = [];
+  const seen = new Set();
+  for (const member of (typeof staffMembers === "function" ? staffMembers() : [])) {
+    if (member.role !== "kasir" || member.merchantCode !== code ||
+        !allowedViewsForStaff(member).includes("expenses")) continue;
+    const name = String(member.username || member.name || "").trim();
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    accounts.push({name, staffId:member.id});
+  }
+  const merchant = typeof merchantByCode === "function" ? merchantByCode(code) : null;
+  const merchantName = accounts.length ? String(merchant?.name || "").trim().toLowerCase() : "";
+  const extras = users.filter(user => {
+    const key = String(user.name || "").trim().toLowerCase();
+    if (!key || seen.has(key) || (merchantName && key === merchantName)) return false;
+    seen.add(key);
+    return true;
+  });
+  return [...accounts, ...extras];
 }
 
 async function expensePinHash(pin, salt) {
@@ -8264,10 +8222,19 @@ async function expensePinHash(pin, salt) {
 
 async function verifyExpenseOperator(code, name, pin) {
   if (!expenseAccess(code, "expenses") || !name || !pin) return false;
-  const user = expenseOperators(code).find(u => u.name === name);
-  if (!user) return false;
-  if (user.staffId) return staffMembers().some(m => m.id === user.staffId && m.merchantCode === code && m.pin === pin);
-  return user.hash === await expensePinHash(pin, user.salt);
+  const key = String(name).trim().toLowerCase();
+  const user = expenseOperators(code).find(u => String(u.name || "").trim().toLowerCase() === key);
+  if (user) {
+    if (user.staffId) return staffMembers().some(m => m.id === user.staffId && m.merchantCode === code && m.pin === pin);
+    return user.hash === await expensePinHash(pin, user.salt);
+  }
+  let legacy = [];
+  try {
+    const row = JSON.parse(localStorage.getItem(expensePrefix(code) + "operators") || "null");
+    legacy = Array.isArray(row) ? row : (Array.isArray(row?.users) ? row.users : []);
+  } catch {}
+  const old = legacy.find(u => String(u?.name || "").trim().toLowerCase() === key);
+  return Boolean(old?.hash && old?.salt && old.hash === await expensePinHash(pin, old.salt));
 }
 
 function canManageOperators(code) {

@@ -11,7 +11,11 @@
  const prefix = parent.expensePrefix(outlet);
  const menu = new URLSearchParams(location.search).get("menu");
  const reportMode = menu === "expenseReports";
- window.LOCAL_CASHIERS = menu === "expenses" && parent.expenseAccess(outlet, menu) ? parent.expenseOperators(outlet).map(u => u.name) : [];
+ Object.defineProperty(window, "LOCAL_CASHIERS", {
+  get() {
+    return menu === "expenses" && parent.expenseAccess(outlet, menu) ? parent.expenseOperators(outlet).map(u => u.name) : [];
+  }
+ });
  const html = parent.escapeHtml;
 
  </script>
@@ -2070,7 +2074,7 @@ function showCloseShiftConfirmation(kasAkhir) {
         >
           <option value="">Pilih Kasir</option>
           ${(window.LOCAL_CASHIERS || [])
-  .filter(u => u !== currentCashier)
+  .filter(u => String(u).toLowerCase() !== String(currentCashier || '').toLowerCase())
   .map(u => `<option value="${html(u)}">${html(u)}</option>`)
   .join('')}
         </select>
@@ -2242,7 +2246,8 @@ function closeShift() {
 
   cancelCloseShift();
 
-  if (currentShift === 'shift1' && window.LOCAL_CASHIERS.length > 1) {
+  const otherCashiers = window.LOCAL_CASHIERS.filter(u => String(u).toLowerCase() !== String(currentCashier || '').toLowerCase());
+  if (currentShift === 'shift1' && otherCashiers.length) {
     showCloseShiftConfirmation(endCash);
   } else {
     finalizeCloseShift(endCash);
@@ -2280,7 +2285,7 @@ async function confirmCloseShift(kasAkhir) {
     return;
   }
 
-const ok = cashier2 !== currentCashier && await parent.verifyExpenseOperator(outlet, cashier2, pinShift2);
+const ok = String(cashier2).toLowerCase() !== String(currentCashier || '').toLowerCase() && await parent.verifyExpenseOperator(outlet, cashier2, pinShift2);
 if (!ok) {
   showNotification('PIN kasir Shift 2 salah', 'error');
   if (btn) {
