@@ -481,6 +481,7 @@ window.addEventListener("online", async () => {
   }
   loadStoreSettingsFromSupabase({ reason: "online", force: true });
   loadMasterDataFromSupabase({ reason: "online" });
+  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
   refreshLimitedStockReservations({ reason: "online", reconcile: true });
   requestLiveOrderRefresh({ reason: "online", force: true, silent: true });
   scheduleAutomaticOperationalCleanup("online");
@@ -497,6 +498,7 @@ document.addEventListener("visibilitychange", () => {
     .then(() => processSyncQueue("visible"))
     .then(() => syncPendingStockMovements("visible"))
     .catch(error => console.warn("Visible sync will retry", error));
+  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
   scheduleNativePushTokenRegistration("visible", { force: true });
   requestLiveOrderRefresh({ reason: "visibility", force: true, silent: true });
 });
@@ -506,6 +508,7 @@ setInterval(() => {
     .then(() => processSyncQueue("interval"))
     .then(() => syncPendingStockMovements("interval"))
     .catch(error => console.warn("Background sync will retry", error));
+  if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
 }, 60000);
 setInterval(() => pollRealtimeFallback(), EGRESS_SAVER_POLL_INTERVAL_MS);
 setInterval(() => scheduleNativePushTokenRegistration("interval"), 180000);
@@ -2042,6 +2045,7 @@ function initSupabase() {
     scheduleAutomaticOperationalCleanup("supabase-ready");
     scheduleNativePushTokenRegistration("supabase-ready", { force: true });
     if (view === "reports") requestActiveReportData();
+    if (["expenses", "expenseReports"].includes(view)) queueExpenseViewSync(expenseMerchantCode());
     renderWhenInteractionIdle();
   });
   supabaseClient.auth.onAuthStateChange((_event, session) => {
@@ -8154,23 +8158,101 @@ function setExpenseMerchant(code) {
   render();
 }
 
+const expenseViewSyncAt = new Map();
+const expenseMerchantSyncTasks = new Map();
+
+function expenseSyncedSignature(code) {
+  const prefix = expensePrefix(code);
+  return Object.keys(localStorage)
+    .filter(key => key.startsWith(prefix))
+    .sort()
+    .map(key => {
+      let row = null;
+      try { row = JSON.parse(localStorage.getItem(key) || "null"); } catch { return ""; }
+      if (!row || row._pending) return "";
+      const {_rev, _pending, ...data} = row;
+      return key + ":" + JSON.stringify(data);
+    })
+    .filter(Boolean)
+    .join("|");
+}
+
+function reloadExpenseFrame() {
+  const frame = document.getElementById("expense-frame");
+  if (!frame) return;
+  const src = frame.getAttribute("src") || "";
+  frame.src = src + (src.includes("?") ? "&" : "?") + "_sync=" + Date.now();
+}
+
+function runExpenseMerchantSync(code, member) {
+  const key = code + "|" + member.id;
+  if (expenseMerchantSyncTasks.has(key)) return expenseMerchantSyncTasks.get(key);
+  const task = syncExpenseMerchant(code, member).finally(() => expenseMerchantSyncTasks.delete(key));
+  expenseMerchantSyncTasks.set(key, task);
+  return task;
+}
+
+async function syncExpenseRecordsInBackground(code, options = {}) {
+  const member = activeStaff();
+  if (!member || navigator.onLine === false) return null;
+  if (!expenseSyncMerchants(member).some(m => m.code === code)) return "";
+  try {
+    await loadSupabaseLibraryAsync();
+  } catch (error) {
+    console.warn("Supabase library not ready for expense sync", error?.message || error);
+    return null;
+  }
+  if (!canAttemptSupabaseSync() || activeStaff()?.id !== member.id) return null;
+  const before = options.reloadFrame ? expenseSyncedSignature(code) : "";
+  let issue = "";
+  try {
+    issue = await runExpenseMerchantSync(code, member);
+  } catch (error) {
+    console.warn("Expense sync failed", code, error?.message || error);
+    return null;
+  }
+  if (issue) console.warn("Expense sync issue", code, issue);
+  if (options.reloadFrame && activeStaff()?.id === member.id &&
+      ["expenses", "expenseReports"].includes(view) &&
+      expenseMerchantCode() === code &&
+      expenseSyncedSignature(code) !== before) {
+    reloadExpenseFrame();
+  }
+  return issue;
+}
+
+function queueExpenseViewSync(code) {
+  if (!["expenses", "expenseReports"].includes(view)) return;
+  const now = Date.now();
+  if (now - (expenseViewSyncAt.get(code) || 0) < 3000) return;
+  expenseViewSyncAt.set(code, now);
+  setTimeout(() => {
+    syncExpenseRecordsInBackground(code, { reloadFrame: true })
+      .then(issue => {
+        if (issue === null && ["expenses", "expenseReports"].includes(view)) expenseViewSyncAt.delete(code);
+      })
+      .catch(error => console.warn("Expense view sync failed", error?.message || error));
+  }, 0);
+}
+
 function renderExpenses() {
   const code = expenseMerchantCode();
   const picker = activeRole() !== "kasir" ? renderMerchantScopeFilter(view, code) : "";
+  queueExpenseViewSync(code);
   return `<div class="expense-shell">${picker}
     <iframe id="expense-frame" title="${pageTitle()}" src="pages/expenses.html?outlet=${encodeURIComponent(code)}&amp;menu=${view}"></iframe></div>`;
 }
 
-function expenseOperators(code) {
+function expenseOperators(code, options = {}) {
   const saved = localStorage.getItem(expensePrefix(code) + "operators");
-  if (saved) {
-    const row = JSON.parse(saved);
-    return row.users || row;
-  }
-  // Keep shifts started with the old POS login resumable until closing.
-  if (!expenseRecords(code, "shifts").some(s => s.status === "open")) return [];
-  return staffMembers().filter(m => m.role === "kasir" && m.merchantCode === code &&
-    allowedViewsForStaff(m).includes("expenses")).map(m => ({name:m.username, staffId:m.id}));
+  const row = saved ? JSON.parse(saved) : null;
+  const users = row ? (row.users || row) : [];
+  if (options.includeStaffAccounts === false) return users;
+  const names = new Set(users.map(u => String(u.name || "").toLowerCase()));
+  const accounts = staffMembers().filter(m => m.role === "kasir" && m.merchantCode === code &&
+    allowedViewsForStaff(m).includes("expenses") && !names.has(String(m.username || "").toLowerCase()))
+    .map(m => ({name:m.username, staffId:m.id}));
+  return [...users, ...accounts];
 }
 
 async function expensePinHash(pin, salt) {
@@ -8195,7 +8277,7 @@ function canManageOperators(code) {
 
 function renderOperatorList(code) {
   if (!canManageOperators(code)) return "";
-  const users = expenseOperators(code);
+  const users = expenseOperators(code, {includeStaffAccounts: false});
   return `<section class="operator-list" data-code="${escapeHtml(code)}">
     <header>Kasir pengeluaran<button type="button" onclick="editOperatorRow(this)">+ Tambah</button></header>
     ${users.map((user,i) => `<div class="operator-row">
@@ -8218,7 +8300,7 @@ function editOperatorRow(button, index = -1) {
   if (expenseRecords(code,"shifts").some(s => s.status === "open")) return toast("Tutup shift sebelum mengganti kasir.");
   const form = list.querySelector("form");
   if (form.querySelector("[type=submit]").disabled) return;
-  const user = expenseOperators(code)[index];
+  const user = expenseOperators(code, {includeStaffAccounts: false})[index];
   form.dataset.index = index;
   form.elements.operatorName.value = user?.name || "";
   form.elements.operatorPin.value = "";
@@ -8236,7 +8318,7 @@ async function saveOperatorRow(event) {
   const code = list.dataset.code;
   if (!canManageOperators(code)) return;
   const index = Number(form.dataset.index);
-  const users = expenseOperators(code);
+  const users = expenseOperators(code, {includeStaffAccounts: false});
   const name = form.elements.operatorName.value.trim();
   const pin = form.elements.operatorPin.value;
   const error = form.querySelector("small");
@@ -8257,11 +8339,20 @@ async function saveOperatorRow(event) {
     }
     if (!form.isConnected || form.hidden || !entry.hash || !canManageOperators(code)) return;
     if (expenseRecords(code,"shifts").some(s => s.status === "open")) return error.textContent = "Shift sedang aktif.";
-    if (JSON.stringify(users) !== JSON.stringify(expenseOperators(code))) return error.textContent = "Data berubah. Muat ulang halaman.";
+    if (JSON.stringify(users) !== JSON.stringify(expenseOperators(code, {includeStaffAccounts: false}))) return error.textContent = "Data berubah. Muat ulang halaman.";
     users[index < 0 ? users.length : index] = entry;
     saveExpenseRecord(code, "operators", users);
     list.outerHTML = renderOperatorList(code);
     toast("Kasir tersimpan di perangkat ini.");
+    if (navigator.onLine !== false) {
+      syncExpenseRecordsInBackground(code).then(issue => {
+        if (issue === null) return;
+        if (issue) return toast(issue, 5500);
+        let savedRow = null;
+        try { savedRow = JSON.parse(localStorage.getItem(expensePrefix(code) + "operators") || "null"); } catch {}
+        if (savedRow && !savedRow._pending) toast("Kasir tersinkron ke perangkat merchant.", 3200);
+      }).catch(() => {});
+    }
   } catch {
     error.textContent = "Kasir gagal disimpan di perangkat ini.";
   } finally { submit.disabled = false; }
