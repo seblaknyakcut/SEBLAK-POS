@@ -1,0 +1,47 @@
+.daily-pickup{margin-top:12px;padding:14px;border-radius:14px;background:#e5f7ef;color:#10473c;font-size:14px;line-height:1.45;text-align:left}
+.daily-pickup b{display:block;margin-bottom:8px}
+.daily-pickup div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;padding:4px 0}
+.daily-pickup div:last-of-type{margin-top:5px;padding-top:9px;border-top:1px solid #afdacc;font-weight:700;color:#075742}
+.daily-pickup strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.daily-pickup p{margin:8px 0 0;color:#843810;font-weight:600}
+.daily-pickup{grid-column:1/-1;min-width:0}
+.daily-pickup header{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;font-size:15px;margin-bottom:5px}
+.daily-pickup .deposit-tag{padding:3px 10px;border-radius:20px;color:white;background:#09604b;font-size:12px}
+.daily-pickup .deposit-tag.different{background:#a03026}
+.daily-pickup div.different:last-of-type{color:#982923}
+.report-deposit .daily-pickup{margin-top:0;background:#ecfaf4;border:1px solid #adddca;padding:12px 14px}
+.report-deposit .daily-pickup div{font-size:13px}
+.profit-shift-card .profit-shift-balance{border-radius:13px;padding:8px 12px;gap:4px}
+.profit-shift-card .profit-shift-balance small:first-child{font-size:12px;color:#fff}
+#closeShiftDialog{padding:12px;background:rgb(4 35 29 / 62%)}
+#closeShiftDialog>.card-modern{width:min(100%,420px);padding:20px;max-height:calc(100dvh - 24px);overflow-y:auto}
+#closeShiftDialog .mb-6{margin-bottom:14px}
+#closeShiftDialog h3{font-size:21px;color:#10473c}
+#closeShiftDialog p{font-size:13px;line-height:1.4}
+#closeShiftDialog input{font-size:16px;padding-left:45px}
+#closeShiftDialog .flex.gap-3{margin-top:16px}
+#depositPreview{font-size:13px;color:#982923}
+#depositPreview:not(:empty){margin-top:10px}
+#depositPreview .daily-pickup{padding:10px 12px;font-size:13px}
+#depositPreview .daily-pickup div{padding:2px 0}
+@media(min-width:760px){
+.report-deposit .daily-pickup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.report-deposit .daily-pickup header,.report-deposit .daily-pickup p{grid-column:1/-1}
+.report-deposit .daily-pickup div{display:grid;border:0;margin:0;padding:0}
+}
+
+.profit-shift-card.is-shift2{background:linear-gradient(125deg,#1645a2,#146498)}
+.profit-shift-card.is-shift2 .profit-shift-card-metrics span{background:rgba(0,20,68,.18)}
+.profit-shift-card.is-shift2 .profit-shift-card-metrics small{color:#e1f5ff}
+
+.report-deposit{grid-column:1/-1;padding:8px;min-width:0;background:white}
+.report-deposit header{flex-wrap:wrap;overflow-wrap:anywhere}
+.shift-turnover{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 18px minmax(0,1fr);align-items:stretch}
+.shift-turnover i{align-self:center;text-align:center;font:800 15px/1 system-ui;color:white}
+.profit-shift-card .shift-turnover span{padding:6px 2px}
+.profit-shift-card .shift-turnover span:last-child{background:rgba(0,30,38,.35);border-color:rgba(255,255,255,.45)}
+.profit-shift-card .shift-turnover strong{white-space:normal;overflow-wrap:anywhere;overflow:visible}
+@media(max-width:380px){
+ .shift-turnover{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr)}
+ .profit-shift-card .shift-turnover strong{font-size:10px}
+}

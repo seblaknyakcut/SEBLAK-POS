@@ -145,6 +145,7 @@
 .cal-actions button{font-size:14px;font-weight:700;padding:10px 14px}
 </style>
 <link rel="stylesheet" href="../styles/expense-theme.css?v=10">
+<link rel="stylesheet" href="../styles/daily-pickup.css?v=deposit-1">
 </head>
  <body>
   <div id="app" class="min-h-full"></div>
@@ -365,6 +366,24 @@ function shiftOpenToDb(payload) {
 
 let appReady = false;
 
+let loadingOperators = false;
+let operatorNotice = "";
+async function refreshOperators() {
+  if (reportMode || loadingOperators || currentView !== "home" || !parent.expenseAccess(outlet, menu)) return;
+  loadingOperators = true;
+  operatorNotice = "Memeriksa daftar kasir…";
+  renderCurrentView();
+  try {
+    const issue = await parent.syncExpenseRecordsInBackground(outlet);
+    operatorNotice = issue === null ? "Server belum terhubung. Menggunakan daftar kasir lokal." : issue;
+  } catch {
+    operatorNotice = "Daftar kasir belum diperbarui.";
+  } finally {
+    loadingOperators = false;
+    if (window.frameElement && currentView === "home" && parent.expenseAccess(outlet, menu)) renderCurrentView();
+  }
+}
+
 async function init() {
 
   if (!["expenses","expenseReports"].includes(menu) || !parent.expenseAccess(outlet, menu)) {
@@ -381,7 +400,10 @@ async function init() {
     shiftData.admin = {status:"open", cashier:parent.activeStaff().name, sessionId:"ADMIN-"+Date.now(), openedAt:new Date().toISOString()};
   }
   renderCurrentView();
-
+  if (!reportMode) {
+    window.addEventListener("online", refreshOperators);
+    refreshOperators();
+  }
 }
 
 function getActiveShift() {
@@ -471,15 +493,6 @@ async function loadBackendData() {
   }
 }
 
-   function getLastShift(shift) {
-  return shiftHistory
-    .filter(s =>
-      s.shift === shift &&
-      String(s.status).toLowerCase() === 'closed'
-    )
-    .sort((a,b)=> new Date(b.closedAt) - new Date(a.closedAt))[0] || null;
-}
-
 function renderCurrentView() {
   const app = document.getElementById('app');
 
@@ -551,7 +564,7 @@ function renderHomeScreen() {
     const closed = info.status === "closed";
     const running = key === active;
     const disabled = closed || (active && !running) || !window.LOCAL_CASHIERS.length;
-    const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? "Belum ada kasir" : disabled ? "Menunggu" : "Tersedia";
+    const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? (loadingOperators ? "Memuat…" : "Belum ada kasir") : disabled ? "Menunggu" : "Tersedia";
     return `<article class="shift-box ${key}">
       <header><span class="shift-symbol"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
       <div><h2>${label}</h2><p>${hours} WIB</p></div>
@@ -568,8 +581,12 @@ function renderHomeScreen() {
       <div class="day-clock"><span id="home-date"></span><b id="home-time"></b></div>
       <footer>${daily.length} catatan <span>Sinkronkan lewat Penjualan</span></footer>
     </section>
-    <div class="shift-title"><h1>Shift kasir</h1></div>
-    ${!window.LOCAL_CASHIERS.length ? '<p class="setup-note">Minta Owner atau Admin menambahkan kasir di Settings › User.</p>' : ""}
+    ${parent.dailyCashPickup(readRecords('shifts').filter(s => s.tanggal === today))}
+    <div class="shift-title"><h1>Shift kasir</h1>
+      <button type="button" onclick="refreshOperators()" ${loadingOperators ? "disabled" : ""}>Perbarui kasir</button>
+    </div>
+    ${operatorNotice ? '<p class="setup-note" role="status">'+html(operatorNotice)+'</p>' : ""}
+    ${!loadingOperators && !window.LOCAL_CASHIERS.length ? '<p class="setup-note">Minta Owner menyimpan kasir dan menekan Sinkronisasi di Penjualan, lalu tekan Perbarui kasir.</p>' : ""}
     <section class="shift-grid">
       ${card("shift1", "Shift 1", "13.00 – 18.30", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')}
       ${card("shift2", "Shift 2", "18.30 – 23.00", '<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>')}
@@ -772,11 +789,11 @@ const lastShift1 = shiftHistory
                                 <input type="password" id="cashierPin" placeholder="Masukkan PIN Kasir" class="input-modern w-full rounded-xl px-4 py-3">
                             </div>
                             
-                            ${currentShift === 'shift2' && getLastShift('shift1') ? `
+                            ${currentShift === 'shift2' && lastShift1 ? `
                             <div class="gradient-primary rounded-2xl p-5 text-white">
                                 <p class="text-sm font-bold opacity-90 mb-1">Kas Akhir Shift 1</p>
-                                <p class="text-3xl font-black mb-3">Rp ${getLastShift('shift1').endCash.toLocaleString('id-ID')}</p>
-                                <button onclick="useShift1EndCash(getLastShift('shift1').endCash)" class="w-full bg-white text-emerald-800 py-3 rounded-xl font-bold hover:bg-gray-50">
+                                <p class="text-3xl font-black mb-3">Rp ${lastShift1.endCash.toLocaleString('id-ID')}</p>
+                                <button onclick="useShift1EndCash(${lastShift1.endCash})" class="w-full bg-white text-emerald-800 py-3 rounded-xl font-bold hover:bg-gray-50">
                                     Gunakan Kas Akhir Shift 1
                                 </button>
                             </div>
@@ -1005,17 +1022,7 @@ function renderAdminScreen() {
   const shift1Expenses = filteredExpenses.filter(e => e.shift === 'shift1');
   const shift2Expenses = filteredExpenses.filter(e => e.shift === 'shift2');
 
-  // ADMIN: HANYA INPUT HARI INI (BUKAN LAPORAN)
-  const adminExpenses = filteredExpenses.filter(e => {
-    if (e.shift !== 'admin') return false;
-
-    // ❌ jangan tampil di multi-day
-    if (isMultiDay) return false;
-
-    // hanya hari ini
-    const expDate = dateKeyFromValue(e.createdAt || e.timestamp);
-    return expDate === today;
-  });
+  const adminExpenses = filteredExpenses.filter(e => e.shift === 'admin');
 
   // ===============================
   // TOTAL
@@ -1023,8 +1030,7 @@ function renderAdminScreen() {
   const totalShift1 = shift1Expenses.reduce((s, e) => s + e.amount, 0);
   const totalShift2 = shift2Expenses.reduce((s, e) => s + e.amount, 0);
   const totalShiftKasir = totalShift1 + totalShift2;
-  const totalAdmin = filteredExpenses
-    .filter(e => e.shift === 'admin')
+  const totalAdmin = adminExpenses
     .reduce((s, e) => s + e.amount, 0);
 
   const totalPengeluaran = totalShiftKasir + totalAdmin;
@@ -1106,7 +1112,8 @@ function renderAdminScreen() {
   </button>
 </div>
 <details class="entry-admin card-modern glass-effect">
-<summary>Catat pengeluaran admin</summary><div>                            <div class="admin-fields grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+<summary>Catat pengeluaran admin</summary><div>
+  <p class="setup-note">Dicatat hari ini, ${reportDate(today)}. Tidak mengurangi kas shift.</p>                            <div class="admin-fields grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-2">Nama Pengeluaran</label>
                                     <input type="text" id="expenseName" placeholder="listrik" class="input-modern w-full rounded-xl px-4 py-3">
@@ -1276,9 +1283,8 @@ ${(() => {
       </div>
 
       <!-- BARIS 2 : INFO KAS -->
-      <div class="flex items-center justify-between text-sm font-semibold text-gray-700">
-        <span>📥 Rp ${(s1?.startCash || 0).toLocaleString('id-ID')}</span>
-        <span>📤 Rp ${(s1?.endCash || 0).toLocaleString('id-ID')}</span>
+      <div style="flex-wrap:wrap;gap:6px" class="flex items-center justify-between text-sm font-semibold text-gray-700">
+        ${shiftCashLabels(s1)}
       </div>
 
     </div>
@@ -1356,9 +1362,8 @@ ${(() => {
       </div>
 
       <!-- BARIS 2 : INFO KAS -->
-      <div class="flex items-center justify-between text-sm font-semibold text-gray-700">
-        <span>📥 Rp ${(s2?.startCash || 0).toLocaleString('id-ID')}</span>
-        <span>📤 Rp ${(s2?.endCash || 0).toLocaleString('id-ID')}</span>
+      <div style="flex-wrap:wrap;gap:6px" class="flex items-center justify-between text-sm font-semibold text-gray-700">
+        ${shiftCashLabels(s2)}
       </div>
 
     </div>
@@ -1712,9 +1717,8 @@ ${(() => {
       </div>
 
       <!-- BARIS 2 : INFO KAS -->
-      <div class="flex items-center justify-between text-sm font-semibold text-emerald-900">
-        <span>📥 Rp ${(s1?.startCash || 0).toLocaleString('id-ID')}</span>
-        <span>📤 Rp ${(s1?.endCash || 0).toLocaleString('id-ID')}</span>
+      <div style="flex-wrap:wrap;gap:6px" class="flex items-center justify-between text-sm font-semibold text-emerald-900">
+        ${shiftCashLabels(s1)}
       </div>
 
     </div>
@@ -1789,9 +1793,8 @@ ${(() => {
       </div>
 
       <!-- BARIS 2 : INFO KAS -->
-      <div class="flex items-center justify-between text-sm font-semibold text-amber-900">
-        <span>📥 Rp ${(s2?.startCash || 0).toLocaleString('id-ID')}</span>
-        <span>📤 Rp ${(s2?.endCash || 0).toLocaleString('id-ID')}</span>
+      <div style="flex-wrap:wrap;gap:6px" class="flex items-center justify-between text-sm font-semibold text-amber-900">
+        ${shiftCashLabels(s2)}
       </div>
 
     </div>
@@ -2164,7 +2167,13 @@ async function addExpense() {
   expenses.push(expense);
   normalizeExpenses();
   renderCurrentView();
-  showNotification('Pengeluaran tersimpan', 'success');
+  const day = dateKeyFromValue(expense.createdAt);
+  const outsideFilter = currentShift === 'admin' && (
+    (selectedPeriodStart && day < selectedPeriodStart) ||
+    (selectedPeriodEnd && day > selectedPeriodEnd) ||
+    (searchQuery && !name.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+  showNotification(outsideFilter ? 'Tersimpan hari ini, di luar filter laporan.' : 'Pengeluaran tersimpan', 'success');
 }
 
 async function deleteExpense(id) {
@@ -2195,16 +2204,17 @@ function closeShift() {
         <h3 class="text-2xl font-black text-gray-800 mb-2">
           Tutup ${currentShift === 'shift1' ? 'Shift 1' : 'Shift 2'}
         </h3>
-        <p class="text-gray-500 font-medium">Masukkan kas akhir shift</p>
+        <p class="text-gray-500 font-medium">${currentShift === 'shift1' ? 'Hitung seluruh uang dan serahkan ke Shift 2. Belum ada pengambilan.' : 'Masukkan seluruh uang fisik sebelum diambil, termasuk kas awal.'}</p>
       </div>
 
       <div class="mb-6">
-        <label class="block text-sm font-bold text-gray-700 mb-2">Kas Akhir</label>
+        <label for="endCash" class="block text-sm font-bold text-gray-700 mb-2">Kas akhir</label>
         <div class="relative">
           <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
           <input
             type="text"
             id="endCash"
+            inputmode="numeric"
             placeholder="0"
             oninput="formatCurrencyInput(this)"
             class="input-modern w-full rounded-xl pl-12 pr-4 py-3"
@@ -2212,6 +2222,15 @@ function closeShift() {
         </div>
       </div>
 
+      ${currentShift === 'shift2' ? `
+        <label for="dailyDeposit" class="block text-sm font-bold text-gray-700 mb-2">Setoran harian</label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
+          <input id="dailyDeposit" inputmode="numeric" required placeholder="Jumlah yang diserahkan"
+            oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+        </div>
+        <div id="depositPreview" aria-live="polite"></div>
+      ` : ""}
       <div class="flex gap-3">
         <button
           type="button"
@@ -2226,13 +2245,25 @@ function closeShift() {
           onclick="processCloseShift()"
           class="flex-1 gradient-primary text-white py-3 rounded-xl font-bold shadow-lg"
         >
-          Tutup
+          Tutup shift
         </button>
       </div>
     </div>
   `;
 
   app.appendChild(dialog);
+  if (currentShift === 'shift2') {
+    const last = readShift(shiftData.shift2.sessionId);
+    const others = readRecords('shifts').filter(s => s.tanggal === last.tanggal && s.session_id !== last.session_id);
+    dialog.addEventListener('input', () => {
+      const end = parseRupiah(dialog.querySelector('#endCash').value);
+      const amount = parseRupiah(dialog.querySelector('#dailyDeposit').value);
+      const preview = dialog.querySelector('#depositPreview');
+      if (!Number.isSafeInteger(end)) { preview.textContent = ''; return; }
+      if (amount > end) { preview.textContent = 'Setoran melebihi kas akhir.'; return; }
+      preview.innerHTML = parent.dailyCashPickup([...others, {...last, status:'closed', cash_end:end, daily_deposit:amount}], true);
+    });
+  }
 }
 
        function processCloseShift() {
@@ -2244,13 +2275,19 @@ function closeShift() {
     return;
   }
 
+  const deposit = currentShift === 'shift2' ? parseRupiah(document.getElementById('dailyDeposit')?.value) : null;
+  if (currentShift === 'shift2' && (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > endCash)) {
+    document.getElementById('depositPreview').textContent = 'Isi setoran dari Rp0 sampai jumlah kas akhir.';
+    document.getElementById('dailyDeposit').focus();
+    return;
+  }
   cancelCloseShift();
 
   const otherCashiers = window.LOCAL_CASHIERS.filter(u => String(u).toLowerCase() !== String(currentCashier || '').toLowerCase());
   if (currentShift === 'shift1' && otherCashiers.length) {
     showCloseShiftConfirmation(endCash);
   } else {
-    finalizeCloseShift(endCash);
+    finalizeCloseShift(endCash, deposit);
   }
 }
 
@@ -2301,7 +2338,7 @@ return;
 
 }
 
-async function finalizeCloseShift(endCash) {
+async function finalizeCloseShift(endCash, deposit = null) {
   // guard dasar
   if (!currentShift || shiftData[currentShift]?.status === 'closed') {
     showNotification('Shift sudah ditutup', 'warning');
@@ -2319,7 +2356,12 @@ async function finalizeCloseShift(endCash) {
 
   if (readShift(sessionId)?.status !== 'open') return showNotification('Shift sudah ditutup', 'error');
   const closedAt = safeISODate(new Date());
-  if (!writeRecord('shifts', sessionId, { ...readShift(sessionId), status:'closed', cash_end:endCash, closed_at:closedAt })) return;
+  const closed = { ...readShift(sessionId), status:'closed', cash_end:endCash, closed_at:closedAt };
+  if (currentShift === 'shift2') {
+    if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > endCash) return showNotification('Setoran tidak valid', 'warning');
+    closed.daily_deposit = deposit;
+  }
+  if (!writeRecord('shifts', sessionId, closed)) return;
 
   shiftData[currentShift].status = 'closed';
 shiftData[currentShift].endCash = endCash;
@@ -2464,19 +2506,25 @@ function initExpenseSuggestion() {
   renderCurrentView();
 }
 
-   function getShiftByDate(shiftName, startDate, endDate) {
+function shiftCashLabels(session) {
+  if (!session) return '<span>Belum ada shift</span>';
+  const end = session.status === 'open' ? 'Berjalan' : 'Kas akhir Rp ' + session.endCash.toLocaleString('id-ID');
+  return '<span>Kas awal Rp ' + session.startCash.toLocaleString('id-ID') + '</span><span>' + end + '</span>';
+}
+
+function getShiftByDate(shiftName, startDate, endDate) {
   if (!shiftHistory || !shiftHistory.length) return null;
 
   return shiftHistory
     .filter(s => {
       if (s.shift !== shiftName) return false;
 
-      const date = dateKeyFromValue(s.closedAt);
+      const date = s.tanggal || dateKeyFromValue(s.openedAt);
       if (!date) return false;
 
       return date >= startDate && date <= endDate;
     })
-    .sort((a, b) => new Date(b.closedAt) - new Date(a.closedAt))[0] || null;
+    .sort((a, b) => getShiftSortTimestamp(b) - getShiftSortTimestamp(a))[0] || null;
 }
    
 function toggleChartData(type) {

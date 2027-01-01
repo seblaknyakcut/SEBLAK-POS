@@ -476,6 +476,11 @@ window.addEventListener("online", async () => {
     await loadSupabaseLibraryAsync();
     await processSyncQueue("online");
     await syncPendingStockMovements("online");
+    if (["owner", "admin"].includes(activeRole())) {
+      for (const {code} of expenseSyncMerchants()) {
+        if (expenseSnapshot(code).get("operators")?.pending) await syncExpenseRecordsInBackground(code);
+      }
+    }
   } catch (error) {
     console.warn("Online sync will retry", error);
   }
@@ -4699,12 +4704,12 @@ function pendingExpenseCount() {
   return count;
 }
 
-async function syncExpenseMerchant(code, member) {
+async function syncExpenseMerchant(code, member, operatorsOnly = false) {
   const snapshot = expenseSnapshot(code);
   const changes = [];
   const blocked = new Set();
   for (const [key, {row,pending}] of snapshot) {
-    if (!pending) continue;
+    if (!pending || (operatorsOnly && key !== "operators")) continue;
     if (key === "operators" && member.role !== "owner" &&
         !(member.role === "admin" && allowedViewsForStaff(member).includes("settings"))) {
       blocked.add(key);
@@ -4720,7 +4725,9 @@ async function syncExpenseMerchant(code, member) {
   if (error || !data?.records || !Array.isArray(data.conflicts)) throw new Error("Sinkronisasi pengeluaran gagal.");
   const prefix = expensePrefix(code);
   for (const [key, result] of Object.entries(data.records)) {
+    if (operatorsOnly && key !== "operators") continue;
     if (blocked.has(key) || data.conflicts.includes(key)) continue;
+    if (snapshot.get(key)?.row._rev > result.revision) continue;
     if (key !== "operators" && !/^(expenses:exp-|shifts:sess-)[a-z0-9-]+$/i.test(key)) continue;
     const original = snapshot.get(key);
     if (original?.row._rev === result.revision && !original.pending) continue;
@@ -8157,7 +8164,7 @@ function setExpenseMerchant(code) {
 async function syncExpenseRecordsInBackground(code) {
   const member = activeStaff();
   if (!member || navigator.onLine === false) return null;
-  if (!expenseSyncMerchants(member).some(m => m.code === code)) return "";
+  if (!expenseSyncMerchants(member).some(m => m.code === code)) return null;
   try {
     await loadSupabaseLibraryAsync();
   } catch (error) {
@@ -8166,7 +8173,7 @@ async function syncExpenseRecordsInBackground(code) {
   }
   if (!canAttemptSupabaseSync() || activeStaff()?.id !== member.id) return null;
   try {
-    const issue = await syncExpenseMerchant(code, member);
+    const issue = await syncExpenseMerchant(code, member, true);
     if (issue) console.warn("Expense sync issue", code, issue);
     return issue;
   } catch (error) {
@@ -8310,14 +8317,15 @@ async function saveOperatorRow(event) {
     users[index < 0 ? users.length : index] = entry;
     saveExpenseRecord(code, "operators", users);
     list.outerHTML = renderOperatorList(code);
-    toast("Kasir tersimpan di perangkat ini.");
+    const retry = "Kasir baru tersimpan di perangkat ini. Saat online, tekan Sinkronisasi di Penjualan.";
+    toast(navigator.onLine === false ? retry : "Menyinkronkan kasir…", 5000);
     if (navigator.onLine !== false) {
       syncExpenseRecordsInBackground(code).then(issue => {
-        if (issue === null) return;
+        if (issue === null) return toast(retry, 6000);
         if (issue) return toast(issue, 5500);
         let savedRow = null;
         try { savedRow = JSON.parse(localStorage.getItem(expensePrefix(code) + "operators") || "null"); } catch {}
-        if (savedRow && !savedRow._pending) toast("Kasir tersinkron ke perangkat merchant.", 3200);
+        if (savedRow && !savedRow._pending) toast("Kasir tersimpan di server. Buka Pengeluaran di tablet merchant.", 4500);
       }).catch(() => {});
     }
   } catch {

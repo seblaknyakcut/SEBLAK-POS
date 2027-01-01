@@ -1193,6 +1193,37 @@ function profitRowTime(item) {
   return Number.isNaN(time) ? 0 : time;
 }
 
+function dailyCashPickup(sessions, preview = false, merchantName = "") {
+  const last = sessions.find(s => s.shift === "shift2" && s.status === "closed");
+  if (!last) return "";
+  const first = sessions.find(s => s.shift === "shift1" && s.status === "closed");
+  const title = merchantName ? "Setoran Harian · " + escapeHtml(merchantName) : "Setoran harian";
+  const actual = last.daily_deposit;
+  const recorded = Number.isSafeInteger(actual) && actual >= 0 && actual <= last.cash_end;
+  const actualText = recorded ? money(actual) : preview ? "—" : "Belum dicatat";
+  if (sessions.length !== 2 || !first || first.tanggal !== last.tanggal ||
+      !(Date.parse(first.closed_at) <= Date.parse(last.opened_at)) ||
+      ![first.cash_start, first.cash_end, last.cash_start, last.cash_end].every(v => Number.isSafeInteger(v) && v >= 0)) {
+    return `<div class="daily-pickup"><header>${title}</header><div>Setoran aktual <strong>${actualText}</strong></div>
+      <p>Selisih setoran belum bisa dihitung. Periksa data kedua shift dan sinkronkan.</p></div>`;
+  }
+  const available = last.cash_end - first.cash_start;
+  const gap = last.cash_start - first.cash_end;
+  const expected = Math.max(0, available);
+  const delta = recorded ? actual - expected : null;
+  const status = !recorded ? "" : delta === 0 ? "Pas" : delta < 0 ? "Kurang" : "Lebih";
+  return `<div class="daily-pickup">
+    <header>${title} ${recorded ? `<span class="deposit-tag ${delta ? 'different' : ''}">${status}</span>` : ""}</header>
+    <div>Kas awal Shift 1 <strong>${money(first.cash_start)}</strong></div>
+    <div>Setoran seharusnya <strong>${money(expected)}</strong></div>
+    ${preview ? "" : `<div>Setoran aktual <strong>${actualText}</strong></div>`}
+    <div>Sisa kas <strong>${recorded ? money(last.cash_end - actual) : "—"}</strong></div>
+    <div class="${delta ? 'different' : ''}">Selisih setoran <strong>${recorded ? signedMoney(delta) : "—"}</strong></div>
+    ${available < 0 ? `<p>Kas awal kurang ${money(-available)} sebelum setoran.</p>` : ""}
+    ${gap ? `<p>Selisih serah terima ${signedMoney(gap)}. Periksa kas kedua shift.</p>` : ""}
+  </div>`;
+}
+
 function renderProfitShiftBadge(session, rows, expenses, merchant) {
   const shiftKey = session.shift;
   const label = merchant.name + " · " + profitShiftLabel(shiftKey);
@@ -1200,6 +1231,7 @@ function renderProfitShiftBadge(session, rows, expenses, merchant) {
   const times = profitShiftTimeLabel({ openedAt: session.opened_at, closedAt: session.closed_at });
   const { cash, spent, expected, difference } = shiftCashCheck(session, rows, expenses);
   const omzet = rows.reduce((sum, item) => sum + Number(item.bucket.total || 0), 0);
+  const qris = rows.reduce((sum, row) => sum + orderQrisAmount(row.bucket), 0);
   const incomplete = rows.some(({ bucket }) => {
     const method = String(bucket.paymentMethod || "").toLowerCase();
     return !method || method === "belum dipilih" ||
@@ -1225,18 +1257,22 @@ function renderProfitShiftBadge(session, rows, expenses, merchant) {
         </div>
         <em class="profit-shift-balance ${validationClass}">
           <small>${escapeHtml(validationLabel)}</small>
+          ${pending ? "" : '<small>Selisih kas</small>'}
           <strong>${escapeHtml(validationValue)}</strong>
         </em>
       </div>
       <div class="profit-shift-card-metrics">
         ${metric("Kas Awal", money(session.cash_start))}
-        ${metric("Tunai", money(cash))}
-        ${metric("Nontunai", money(omzet - cash))}
         ${metric("Pengeluaran", money(spent))}
         ${metric("Kas Seharusnya", incomplete ? "—" : money(expected))}
         ${metric("Kas Akhir", difference == null ? "—" : money(session.cash_end))}
-        ${metric("Omzet", money(omzet))}
-        ${metric("Transaksi", String(rows.length))}
+        <div class="shift-turnover">
+          ${metric("Omset QRIS", money(qris))}
+          <i>${qris + cash === omzet ? "+" : ""}</i>
+          ${metric("Omset Cash", money(cash))}
+          <i>${qris + cash === omzet ? "=" : ""}</i>
+          ${metric("Total Omset", money(omzet))}
+        </div>
       </div>
     </section>
   `;
@@ -1245,10 +1281,13 @@ function renderProfitShiftBadge(session, rows, expenses, merchant) {
 function renderProfitRowsWithShiftBadges(rows, range) {
   const selected = reportMerchantCode();
   const sections = [];
+  const deposits = [];
   const remaining = new Set(rows);
   for (const merchant of state.merchants.filter(m => selected === "all" || m.code === selected)) {
     const sessions = expenseRecords(merchant.code, "shifts").filter(s => s.tanggal === todayKey(range.start)).reverse();
     if (!sessions.length) continue;
+    const pickup = dailyCashPickup(sessions, false, merchant.name);
+    if (pickup) deposits.push(`<section class="report-deposit">${pickup}</section>`);
     const expenses = expenseRecords(merchant.code, "expenses");
     for (const session of sessions) {
       const start = Date.parse(session.opened_at);
@@ -1263,7 +1302,7 @@ function renderProfitRowsWithShiftBadges(rows, range) {
     }
   }
   if (sections.length && remaining.size) sections.push("<strong>Transaksi di luar shift</strong>");
-  return sections.join("") + [...remaining].map(row => row.html).join("");
+  return deposits.join("") + sections.join("") + [...remaining].map(row => row.html).join("");
 }
 
 function renderProfitLossDrill() {
