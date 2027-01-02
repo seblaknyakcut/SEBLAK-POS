@@ -8325,7 +8325,7 @@ async function saveOperatorRow(event) {
         if (issue) return toast(issue, 5500);
         let savedRow = null;
         try { savedRow = JSON.parse(localStorage.getItem(expensePrefix(code) + "operators") || "null"); } catch {}
-        if (savedRow && !savedRow._pending) toast("Kasir tersimpan di server. Buka Pengeluaran di tablet merchant.", 4500);
+        if (savedRow && !savedRow._pending) toast("Kasir tersimpan di server. Tekan Sinkronisasi di Penjualan pada tablet merchant.", 4500);
       }).catch(() => {});
     }
   } catch {

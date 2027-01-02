@@ -120,13 +120,6 @@
 <style>
 @media(max-width:767px){
   #app .card-modern:has(> .admin-fields),#app .card-modern:has(> .period-trigger){padding:clamp(14px,5vw,24px)}
-  #app .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .admin-fields>div:first-child{grid-column:1/-1}
-  .admin-fields>div{min-width:0}
-  .admin-fields #expenseAmount{padding-left:36px;padding-right:6px}
-  .admin-fields .relative span{left:10px}
-  .admin-fields #expenseCategory{padding-inline:6px;font-size:14px}
-  .admin-fields .input-modern{height:48px}
 }
 .period-trigger{display:flex;width:100%;align-items:center;justify-content:space-evenly;gap:5px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:14px;padding:10px 4px;margin-bottom:16px;text-align:left;font-size:12px;color:#475569;font-weight:600}
 .period-trigger b{display:block;color:#0f172a;font-size:clamp(12px,3.5vw,16px)}
@@ -144,7 +137,7 @@
 #calDays button:hover{box-shadow:inset 0 0 0 2px #43b196}
 .cal-actions button{font-size:14px;font-weight:700;padding:10px 14px}
 </style>
-<link rel="stylesheet" href="../styles/expense-theme.css?v=10">
+<link rel="stylesheet" href="../styles/expense-theme.css?v=11">
 <link rel="stylesheet" href="../styles/daily-pickup.css?v=deposit-1">
 </head>
  <body>
@@ -345,6 +338,7 @@ function expenseToDb(expense) {
     expense_name: expense.expense_name,
     category: expense.category,
     amount: Number(expense.amount || 0),
+    ...(expense.shift === "admin" ? { recorded_at: new Date().toISOString() } : {}),
     created_at: createdAt
   };
 }
@@ -366,24 +360,6 @@ function shiftOpenToDb(payload) {
 
 let appReady = false;
 
-let loadingOperators = false;
-let operatorNotice = "";
-async function refreshOperators() {
-  if (reportMode || loadingOperators || currentView !== "home" || !parent.expenseAccess(outlet, menu)) return;
-  loadingOperators = true;
-  operatorNotice = "Memeriksa daftar kasir…";
-  renderCurrentView();
-  try {
-    const issue = await parent.syncExpenseRecordsInBackground(outlet);
-    operatorNotice = issue === null ? "Server belum terhubung. Menggunakan daftar kasir lokal." : issue;
-  } catch {
-    operatorNotice = "Daftar kasir belum diperbarui.";
-  } finally {
-    loadingOperators = false;
-    if (window.frameElement && currentView === "home" && parent.expenseAccess(outlet, menu)) renderCurrentView();
-  }
-}
-
 async function init() {
 
   if (!["expenses","expenseReports"].includes(menu) || !parent.expenseAccess(outlet, menu)) {
@@ -400,10 +376,6 @@ async function init() {
     shiftData.admin = {status:"open", cashier:parent.activeStaff().name, sessionId:"ADMIN-"+Date.now(), openedAt:new Date().toISOString()};
   }
   renderCurrentView();
-  if (!reportMode) {
-    window.addEventListener("online", refreshOperators);
-    refreshOperators();
-  }
 }
 
 function getActiveShift() {
@@ -564,7 +536,7 @@ function renderHomeScreen() {
     const closed = info.status === "closed";
     const running = key === active;
     const disabled = closed || (active && !running) || !window.LOCAL_CASHIERS.length;
-    const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? (loadingOperators ? "Memuat…" : "Belum ada kasir") : disabled ? "Menunggu" : "Tersedia";
+    const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? "Belum ada kasir" : disabled ? "Menunggu" : "Tersedia";
     return `<article class="shift-box ${key}">
       <header><span class="shift-symbol"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
       <div><h2>${label}</h2><p>${hours} WIB</p></div>
@@ -582,11 +554,8 @@ function renderHomeScreen() {
       <footer>${daily.length} catatan <span>Sinkronkan lewat Penjualan</span></footer>
     </section>
     ${parent.dailyCashPickup(readRecords('shifts').filter(s => s.tanggal === today))}
-    <div class="shift-title"><h1>Shift kasir</h1>
-      <button type="button" onclick="refreshOperators()" ${loadingOperators ? "disabled" : ""}>Perbarui kasir</button>
-    </div>
-    ${operatorNotice ? '<p class="setup-note" role="status">'+html(operatorNotice)+'</p>' : ""}
-    ${!loadingOperators && !window.LOCAL_CASHIERS.length ? '<p class="setup-note">Minta Owner menyimpan kasir dan menekan Sinkronisasi di Penjualan, lalu tekan Perbarui kasir.</p>' : ""}
+    <div class="shift-title"><h1>Shift kasir</h1></div>
+    ${!window.LOCAL_CASHIERS.length ? '<p class="setup-note">Tekan Sinkronisasi di halaman Penjualan. Jika daftar tetap kosong, hubungi Owner.</p>' : ""}
     <section class="shift-grid">
       ${card("shift1", "Shift 1", "13.00 – 18.30", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')}
       ${card("shift2", "Shift 2", "18.30 – 23.00", '<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>')}
@@ -1112,31 +1081,35 @@ function renderAdminScreen() {
   </button>
 </div>
 <details class="entry-admin card-modern glass-effect">
-<summary>Catat pengeluaran admin</summary><div>
-  <p class="setup-note">Dicatat hari ini, ${reportDate(today)}. Tidak mengurangi kas shift.</p>                            <div class="admin-fields grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nama Pengeluaran</label>
-                                    <input type="text" id="expenseName" placeholder="listrik" class="input-modern w-full rounded-xl px-4 py-3">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">Nominal</label>
-                                    <div class="relative">
-                                        <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
-                                        <input type="text" id="expenseAmount" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">Kategori</label>
-                                    <select id="expenseCategory" class="input-modern w-full rounded-xl px-4 py-3">
-                                        <option value="">Pilih kategori</option>
-                                        ${CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
-                                    </select>
-                                </div>
-                            </div>
-                            <button onclick="addExpense()" class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all">
-                                Tambah Pengeluaran
-                            </button>
-                           ${isTodayOnly && adminExpenses.length > 0 ? `
+<summary>Catat pengeluaran admin</summary>
+<div>
+  <div class="admin-fields">
+    <div>
+      <label for="adminExpenseDate">Tanggal pengeluaran</label>
+      <input type="date" id="adminExpenseDate" class="input-modern"
+        value="${isMultiDay || startDate > today ? today : startDate}" max="${today}" required>
+    </div>
+    <div>
+      <label for="expenseName">Nama pengeluaran</label>
+      <input type="text" id="expenseName" placeholder="Contoh: Listrik" class="input-modern">
+    </div>
+    <div>
+      <label for="expenseAmount">Nominal</label>
+      <div class="admin-amount"><span>Rp</span>
+        <input type="text" inputmode="numeric" id="expenseAmount" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern">
+      </div>
+    </div>
+    <div>
+      <label for="expenseCategory">Kategori</label>
+      <select id="expenseCategory" class="input-modern">
+        <option value="">Pilih kategori</option>
+        ${CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <p class="setup-note">Pengeluaran admin tidak mengurangi kas shift.</p>
+  <button type="button" onclick="addExpense()" class="gradient-primary w-full font-bold">Tambah Pengeluaran</button>
+  ${isTodayOnly && adminExpenses.length > 0 ? `
   <div class="mt-4 space-y-2">
     ${adminExpenses.map(exp => `
       <div data-expense-id="${exp.id}" class="bg-white rounded-lg px-3 py-2 border border-gray-200">
@@ -2146,6 +2119,15 @@ async function addExpense() {
     return;
   }
 
+  const now = new Date();
+  let expenseDate = now;
+  if (currentShift === 'admin') {
+    const day = document.getElementById('adminExpenseDate').value;
+    const today = reportDayKey(now);
+    if (!day || day > today) return showNotification('Pilih hari ini atau tanggal sebelumnya.', 'warning');
+    if (day !== today) expenseDate = new Date(day + 'T' + now.toTimeString().slice(0,8));
+  }
+
   // ID FINAL (GLOBAL & STABIL)
   const expenseId =
     'exp-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -2158,7 +2140,7 @@ async function addExpense() {
     expense_name: name,
     category,
     amount,
-    createdAt:  safeISODate(new Date()),
+    createdAt: safeISODate(expenseDate),
   };
 
   if (currentShift !== 'admin' && readShift(expense.sessionId)?.status !== 'open') return showNotification('Shift sudah ditutup', 'error');
@@ -2166,14 +2148,15 @@ async function addExpense() {
 
   expenses.push(expense);
   normalizeExpenses();
-  renderCurrentView();
   const day = dateKeyFromValue(expense.createdAt);
-  const outsideFilter = currentShift === 'admin' && (
-    (selectedPeriodStart && day < selectedPeriodStart) ||
-    (selectedPeriodEnd && day > selectedPeriodEnd) ||
-    (searchQuery && !name.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
-  showNotification(outsideFilter ? 'Tersimpan hari ini, di luar filter laporan.' : 'Pengeluaran tersimpan', 'success');
+  if (currentShift === 'admin') {
+    if (day < (selectedPeriodStart || reportDayKey(now)) || day > (selectedPeriodEnd || reportDayKey(now))) {
+      selectedPeriodStart = selectedPeriodEnd = day;
+    }
+    if (!name.toLowerCase().includes(searchQuery.toLowerCase())) searchQuery = '';
+  }
+  renderCurrentView();
+  showNotification('Pengeluaran tersimpan untuk ' + reportDate(day), 'success');
 }
 
 async function deleteExpense(id) {

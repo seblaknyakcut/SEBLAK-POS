@@ -37,7 +37,18 @@ svg{flex-shrink:0}
 .report-summary>div:first-child strong{font-size:25px}
 
 .entry-admin summary{font-weight:700;color:var(--green)}
-.entry-admin>div{margin-top:16px}
+.entry-admin>div{margin-top:10px}
+.admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.admin-fields>div{min-width:0}
+.admin-fields label{display:block;margin-bottom:4px;color:#23443e;font-size:13px;font-weight:700}
+#app .admin-fields .input-modern{display:block;box-sizing:border-box;width:100%;height:40px;padding:0 10px;border-radius:9px;font-size:14px}
+.admin-amount{position:relative}
+.admin-amount span{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;color:#46645d}
+#app .admin-amount #expenseAmount{padding-left:35px}
+.entry-admin .setup-note{margin:9px 0;font-size:12px}
+#app .entry-admin button.gradient-primary{padding:10px;font-size:14px}
+@media(min-width:800px){.admin-fields{grid-template-columns:1fr 1.4fr 1fr 1fr}}
+@media(max-width:359px){.admin-fields{grid-template-columns:minmax(0,1fr);gap:7px}}
 .card-modern{margin-bottom:12px}
 .input-modern{border:1px solid #cfdedb;background:#f8fbfa;color:#132f29;font-weight:500;min-width:0;font-size:15px}
 .input-modern:focus{border-color:#148668;box-shadow:0 0 0 3px #0c90791c}
@@ -65,8 +76,6 @@ body>.fixed>.card-modern,.fixed.inset-0>.card-modern{margin:auto}
  .report-summary strong{font-size:16px}
  .shift-box{padding:13px;gap:13px}
  #app .card-modern{padding:14px}
- #app .admin-fields{grid-template-columns:minmax(0,1fr);gap:10px}
- #app .admin-fields>div{grid-column:auto}
  #app .text-xl{font-size:16px}
  #app .p-6{padding:14px}
  #app .px-6{padding-inline:12px}
@@ -92,4 +101,3 @@ body>.fixed>.card-modern,.fixed.inset-0>.card-modern{margin:auto}
 
 .report-summary .summary-label{display:flex;align-items:center;gap:7px}
 .summary-label svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.shift-title button{background:#dff4eb;color:#075c4b;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700}.shift-title button:disabled{opacity:.6}

@@ -1289,8 +1289,12 @@ function renderProfitRowsWithShiftBadges(rows, range) {
     const pickup = dailyCashPickup(sessions, false, merchant.name);
     if (pickup) deposits.push(`<section class="report-deposit">${pickup}</section>`);
     const expenses = expenseRecords(merchant.code, "expenses");
+    const dayStart = startOfLocalDay(todayKey(range.start)).getTime();
+    const firstClose = Date.parse(sessions.find(s => s.shift === "shift1" && s.status === "closed")?.closed_at);
     for (const session of sessions) {
-      const start = Date.parse(session.opened_at);
+      // A payment at the exact handover belongs to Shift 1. Without a handover use the recorded opening.
+      const start = session.shift === "shift1" ? dayStart :
+        Number.isFinite(firstClose) ? firstClose + 1 : Date.parse(session.opened_at);
       const end = session.closed_at ? Date.parse(session.closed_at) : Date.now();
       const matched = rows.filter(row => remaining.has(row) && row.bucket.merchantCode === merchant.code &&
         profitRowTime(row) >= start && profitRowTime(row) <= end);
