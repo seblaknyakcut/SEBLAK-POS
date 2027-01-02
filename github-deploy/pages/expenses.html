@@ -137,7 +137,7 @@
 #calDays button:hover{box-shadow:inset 0 0 0 2px #43b196}
 .cal-actions button{font-size:14px;font-weight:700;padding:10px 14px}
 </style>
-<link rel="stylesheet" href="../styles/expense-theme.css?v=11">
+<link rel="stylesheet" href="../styles/expense-theme.css?v=21">
 <link rel="stylesheet" href="../styles/daily-pickup.css?v=deposit-chip">
 </head>
  <body>
@@ -269,6 +269,7 @@ function mapExpenseFromDb(row) {
     shift: row.shift,
     sessionId: row.session_id || row.sessionId,
     cashier: row.cashier,
+    photo_id: row.photo_id,
     expense_name: row.expense_name,
     category: row.category,
     amount: Number(row.amount || 0),
@@ -335,6 +336,7 @@ function expenseToDb(expense) {
     shift: expense.shift,
     session_id: expense.sessionId,
     cashier: expense.cashier,
+    photo_id: expense.photo_id,
     expense_name: expense.expense_name,
     category: expense.category,
     amount: Number(expense.amount || 0),
@@ -389,6 +391,7 @@ function getActiveShift() {
   closeShiftWarning();
 
   const shiftInfo = shiftData[shift];
+  const account = parent.expenseResumeAccount(outlet,shiftInfo.cashier);
 
   const modal = document.createElement('div');
   modal.id = 'shiftWarningModal';
@@ -414,6 +417,7 @@ function getActiveShift() {
 
         <div class="flex flex-col gap-3">
 
+          <p class="text-sm text-emerald-800">${account.error || account.label}</p>
           <input type="password" inputmode="numeric" aria-label="PIN kasir aktif" id="resumePin" placeholder="PIN kasir aktif" class="input-modern w-full rounded-xl px-4 py-3">
           <button
             onclick="continueActiveShift('${shift}')"
@@ -440,7 +444,9 @@ function getActiveShift() {
 async function continueActiveShift(shift) {
   const pin = document.getElementById('resumePin').value;
   const cashier = shiftData[shift].cashier;
-  if (!await parent.verifyExpenseOperator(outlet, cashier, pin)) return showNotification('PIN salah', 'error');
+  const account = parent.expenseResumeAccount(outlet,cashier);
+  if (account.error) return showNotification(account.error, 'error');
+  if (!await parent.verifyExpenseOperator(outlet, cashier, pin, true)) return showNotification(account.label + ' tidak cocok.', 'error');
   currentCashier = cashier;
   closeShiftWarning();
   currentShift = shift;
@@ -535,7 +541,7 @@ function renderHomeScreen() {
     const info = shiftData[key];
     const closed = info.status === "closed";
     const running = key === active;
-    const disabled = closed || (active && !running) || !window.LOCAL_CASHIERS.length;
+    const disabled = closed || (active && !running) || (!running && !window.LOCAL_CASHIERS.length);
     const status = closed ? "Ditutup" : running ? "Berjalan" : !window.LOCAL_CASHIERS.length ? "Belum ada kasir" : disabled ? "Menunggu" : "Tersedia";
     return `<article class="shift-box ${key}">
       <header><span class="shift-symbol"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
@@ -551,7 +557,7 @@ function renderHomeScreen() {
     <section class="day-spend">
       <div><span>Pengeluaran kasir hari ini</span><strong>Rp ${amount.toLocaleString("id-ID")}</strong></div>
       <div class="day-clock"><span id="home-date"></span><b id="home-time"></b></div>
-      <footer>${daily.length} catatan <span>Sinkronkan lewat Penjualan</span></footer>
+      <footer>${daily.length} catatan <span>Sinkron otomatis saat online</span></footer>
     </section>
     ${parent.dailyCashPickup(readRecords('shifts').filter(s => s.tanggal === today))}
     <div class="shift-title"><h1>Shift kasir</h1></div>
@@ -625,7 +631,7 @@ const shiftExpenses = expenses.filter(e =>
                         
                         <div class="shift-panel glass-effect card-modern rounded-3xl p-8 mb-6">
                             <h3 class="text-2xl font-black text-gray-800 mb-6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Tambah Pengeluaran</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div class="compact-grid mb-4">
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-2">Nama Pengeluaran</label>
                                     <input type="text" id="expenseName" placeholder="Cth: Air RO, Gas" class="input-modern w-full rounded-xl px-4 py-3">
@@ -634,7 +640,7 @@ const shiftExpenses = expenses.filter(e =>
                                     <label class="block text-sm font-bold text-gray-700 mb-2">Nominal</label>
                                     <div class="relative">
                                         <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
-                                        <input type="text" id="expenseAmount" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                        <input type="text" id="expenseAmount" inputmode="numeric" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
                                     </div>
                                 </div>
                                 <div>
@@ -644,8 +650,14 @@ const shiftExpenses = expenses.filter(e =>
                                         ${CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
                                     </select>
                                 </div>
-                            </div>
-                            <button onclick="addExpense()" class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all">
+                            <div>
+ <label for="receipt">Foto pengeluaran</label>
+ <button type="button" id="receipt" onclick="openCamera(this)">
+   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+   <span>Ambil foto</span>
+ </button>
+</div></div>
+<button onclick="addExpense()" class="gradient-primary text-white w-full py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all">
                                 Tambah Pengeluaran
                             </button>
                         </div>
@@ -672,6 +684,7 @@ const shiftExpenses = expenses.filter(e =>
                                                 </div>
                                                 <div class="flex items-center gap-3">
                                                     <p class="text-xl font-black text-emerald-800">Rp ${exp.amount.toLocaleString('id-ID')}</p>
+                                                    ${receiptLink(exp, true)}
                                                     <button onclick="event.stopPropagation(); deleteExpenseFromAdmin('${exp.id}')" class="w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg">
                                                         <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -695,7 +708,7 @@ const shiftExpenses = expenses.filter(e =>
                                             <div class="flex items-center gap-3 flex-1">
                                                 <span class="text-base font-bold text-gray-500">${new Date(exp.timestamp).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})}</span>
                                                 <span class="badge-modern bg-emerald-100 text-emerald-800">${exp.category}</span>
-                                                <p class="font-bold text-lg text-gray-800">${html(exp.expense_name)}</p>
+                                                <p class="font-bold text-lg text-gray-800">${html(exp.expense_name)}${receiptLink(exp)}</p>
                                             </div>
                                             <p class="text-xl font-black text-emerald-800">Rp ${exp.amount.toLocaleString('id-ID')}</p>
                                         </div>
@@ -723,25 +736,23 @@ const lastShift1 = shiftHistory
             const shiftLabel = currentShift === 'shift1' ? (config.shift1_label || defaultConfig.shift1_label) : (config.shift2_label || defaultConfig.shift2_label);
             
             return `
-                <div class="min-h-full flex items-center justify-center p-6">
-                    <div class="w-full max-w-lg glass-effect card-modern rounded-3xl p-8 animate-slide-in">
-                        <button onclick="backToHome()" class="mb-6 text-base font-bold flex items-center gap-2 text-emerald-800 hover:text-emerald-800">
-                            ← Kembali
-                        </button>
-                        
-                        <div class="text-center mb-8">
-                            <div class="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
-                                </svg>
-                            </div>
-                            <h2 class="text-3xl font-black text-gray-800 mb-2">${shiftLabel}</h2>
-                            <p class="text-gray-500 font-medium">Silakan login untuk memulai shift</p>
-                        </div>
-                        
-                        <div class="space-y-5">
-                            <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">Pilih Kasir</label>
+                <div class="login-wrap">
+  <div class="shift-login glass-effect card-modern">
+    <header class="pin-hero">
+      <button onclick="backToHome()" class="pin-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Kembali</button>
+      <div class="pin-lock" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round">
+          <path d="M14 21v-6a10 10 0 0 1 20 0v6"/>
+          <rect x="8" y="20" width="32" height="23" rx="6"/>
+          <circle cx="24" cy="30" r="3" fill="#ffdf91" stroke="none"/><path d="M24 31v4" stroke="#ffdf91"/>
+        </svg>
+      </div>
+      <h2 class="font-black">${shiftLabel}</h2>
+      <p>Pilih kasir dan masukkan PIN untuk mulai shift.</p>
+    </header>
+    <div class="login-fields">
+      <div class="compact-grid">
+        <div><label for="cashierSelect">Pilih Kasir</label>
 <select id="cashierSelect" class="input-modern w-full rounded-xl px-4 py-3">
   <option value="">Pilih Kasir</option>
 
@@ -754,11 +765,12 @@ const lastShift1 = shiftHistory
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">PIN</label>
-                                <input type="password" id="cashierPin" placeholder="Masukkan PIN Kasir" class="input-modern w-full rounded-xl px-4 py-3">
+                                <label for="cashierPin">PIN</label>
+                                <input type="password" id="cashierPin" inputmode="numeric" maxlength="8" placeholder="Masukkan PIN" class="input-modern w-full rounded-xl px-4 py-3">
                             </div>
                             
-                            ${currentShift === 'shift2' && lastShift1 ? `
+                            </div>
+${currentShift === 'shift2' && lastShift1 ? `
                             <div class="gradient-primary rounded-2xl p-5 text-white">
                                 <p class="text-sm font-bold opacity-90 mb-1">Kas Akhir Shift 1</p>
                                 <p class="text-3xl font-black mb-3">Rp ${lastShift1.endCash.toLocaleString('id-ID')}</p>
@@ -770,7 +782,7 @@ const lastShift1 = shiftHistory
                                 <label class="block text-sm font-bold text-gray-700 mb-2">Atau Masukkan Kas Awal Manual</label>
                                 <div class="relative">
                                     <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
-                                    <input type="text" id="startCash" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                    <input type="text" id="startCash" inputmode="numeric" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
                                 </div>
                             </div>
                             ` : `
@@ -778,7 +790,7 @@ const lastShift1 = shiftHistory
                                 <label class="block text-sm font-bold text-gray-700 mb-2">Kas Awal</label>
                                 <div class="relative">
                                     <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
-                                    <input type="text" id="startCash" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
+                                    <input type="text" id="startCash" inputmode="numeric" placeholder="0" oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
                                 </div>
                             </div>
                             `}
@@ -797,18 +809,18 @@ const lastShift1 = shiftHistory
             `;
         }
 
-function renderAdminDeleteButton(exp) {
+function renderExpenseActions(exp) {
   if (!exp || !exp.id) return '';
 
   return `
-    <button
+    <div class="receipt-actions">${receiptLink(exp, true)}<button
       type="button"
       onclick="event.stopPropagation(); deleteExpenseFromAdmin('${exp.id}')"
       class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black shrink-0 transition-all"
       title="Hapus pengeluaran"
     >
       ✕
-    </button>
+    </button></div>
   `;
 }
 
@@ -1139,7 +1151,7 @@ function renderAdminScreen() {
       <span class="text-sm font-bold text-blue-600 whitespace-nowrap">
         Rp ${exp.amount.toLocaleString('id-ID')}
       </span>
-      ${renderAdminDeleteButton(exp)}
+      ${renderExpenseActions(exp)}
     </div>
 
   </div>
@@ -1300,7 +1312,7 @@ ${(() => {
     <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1380,7 +1392,7 @@ ${(() => {
     <p class="text-sm font-bold text-emerald-800 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1433,7 +1445,7 @@ ${(() => {
     <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
           </div>
@@ -1575,7 +1587,7 @@ categoryExpenses.forEach(exp => {
         : 'text-blue-600'}">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1648,7 +1660,7 @@ categoryExpenses.forEach(exp => {
         : 'text-blue-600'}">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1731,7 +1743,7 @@ ${shift1Expenses.length === 0 ? `
     <p class="text-sm font-bold text-purple-600 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1807,7 +1819,7 @@ ${shift2Expenses.length === 0 ? `
     <p class="text-sm font-bold text-emerald-800 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -1863,7 +1875,7 @@ ${shift2Expenses.length === 0 ? `
     <p class="text-sm font-bold text-blue-600 whitespace-nowrap shrink-0">
       Rp ${exp.amount.toLocaleString('id-ID')}
     </p>
-    ${renderAdminDeleteButton(exp)}
+    ${renderExpenseActions(exp)}
   </div>
 
   </div>
@@ -2103,6 +2115,7 @@ function closeConfirmModal() {
   document.getElementById('close-confirm-modal')?.remove();
 }
 
+</script><script src="receipt.js?v=cam9"></script><script>
 async function addExpense() {
   const name = document.getElementById('expenseName').value.trim();
   const amountRaw = document.getElementById('expenseAmount').value;
@@ -2144,7 +2157,27 @@ async function addExpense() {
   };
 
   if (currentShift !== 'admin' && readShift(expense.sessionId)?.status !== 'open') return showNotification('Shift sudah ditutup', 'error');
-  if (!writeRecord('expenses', expenseId, expenseToDb(expense))) return;
+  const picker = document.getElementById('receipt');
+  if (picker?.busy) return;
+  if (currentShift !== 'admin' && !picker?.photo)
+    return showNotification('Silakan ambil foto pengeluaran dulu.', 'warning');
+  if (picker?.photo) {
+    picker.busy = true;
+    expense.photo_id = crypto.randomUUID();
+    try {
+      await parent.expensePhotos.store(outlet,expense.photo_id,picker.photo);
+    } catch {
+      return showNotification('Foto gagal disimpan. Periksa ruang perangkat.', 'error');
+    } finally { picker.busy = false; }
+    if (!picker.isConnected || readShift(expense.sessionId)?.status !== 'open') {
+      await parent.expensePhotos.remove(outlet,expense.photo_id);
+      return;
+    }
+  }
+  if (!writeRecord('expenses', expenseId, expenseToDb(expense))) {
+    if (expense.photo_id) await parent.expensePhotos.remove(outlet,expense.photo_id);
+    return;
+  }
 
   expenses.push(expense);
   normalizeExpenses();
@@ -2161,6 +2194,8 @@ async function addExpense() {
 
 async function deleteExpense(id) {
   if (!id || !writeRecord('expenses', id, null)) return;
+  const photo = expenses.find(e => e.id === id)?.photo_id;
+  if (photo) await parent.expensePhotos.remove(outlet,photo).catch(() => {});
   expenses = expenses.filter(e => e.id !== id);
   renderCurrentView();
   showNotification('Pengeluaran dihapus', 'info');
