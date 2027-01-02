@@ -20,10 +20,9 @@
 #closeShiftDialog p{font-size:13px;line-height:1.4}
 #closeShiftDialog input{font-size:16px;padding-left:45px}
 #closeShiftDialog .flex.gap-3{margin-top:16px}
-#depositPreview{font-size:13px;color:#982923}
-#depositPreview:not(:empty){margin-top:10px}
-#depositPreview .daily-pickup{padding:10px 12px;font-size:13px}
-#depositPreview .daily-pickup div{padding:2px 0}
+#depositError:not(:empty){margin-top:8px;font-size:13px;color:#982923}
+.deposit-label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#depositFormula{border-radius:999px;padding:4px 9px;background:#def5ea;color:#075c47;font-weight:650;font-size:12px;line-height:1.4}
 @media(min-width:760px){
 .report-deposit .daily-pickup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .report-deposit .daily-pickup header,.report-deposit .daily-pickup p{grid-column:1/-1}

@@ -138,7 +138,7 @@
 .cal-actions button{font-size:14px;font-weight:700;padding:10px 14px}
 </style>
 <link rel="stylesheet" href="../styles/expense-theme.css?v=11">
-<link rel="stylesheet" href="../styles/daily-pickup.css?v=deposit-1">
+<link rel="stylesheet" href="../styles/daily-pickup.css?v=deposit-chip">
 </head>
  <body>
   <div id="app" class="min-h-full"></div>
@@ -2206,13 +2206,16 @@ function closeShift() {
       </div>
 
       ${currentShift === 'shift2' ? `
-        <label for="dailyDeposit" class="block text-sm font-bold text-gray-700 mb-2">Setoran harian</label>
+        <div class="deposit-label mb-2">
+          <label for="dailyDeposit" class="text-sm font-bold text-gray-700">Setoran harian</label>
+          <span id="depositFormula">Kas akhir − Kas awal Shift 1</span>
+        </div>
         <div class="relative">
           <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-600">Rp</span>
-          <input id="dailyDeposit" inputmode="numeric" required placeholder="Jumlah yang diserahkan"
+          <input id="dailyDeposit" aria-describedby="depositFormula depositError" inputmode="numeric" required placeholder="Jumlah yang diserahkan"
             oninput="formatCurrencyInput(this)" class="input-modern w-full rounded-xl pl-12 pr-4 py-3">
         </div>
-        <div id="depositPreview" aria-live="polite"></div>
+        <div id="depositError" aria-live="polite"></div>
       ` : ""}
       <div class="flex gap-3">
         <button
@@ -2235,18 +2238,8 @@ function closeShift() {
   `;
 
   app.appendChild(dialog);
-  if (currentShift === 'shift2') {
-    const last = readShift(shiftData.shift2.sessionId);
-    const others = readRecords('shifts').filter(s => s.tanggal === last.tanggal && s.session_id !== last.session_id);
-    dialog.addEventListener('input', () => {
-      const end = parseRupiah(dialog.querySelector('#endCash').value);
-      const amount = parseRupiah(dialog.querySelector('#dailyDeposit').value);
-      const preview = dialog.querySelector('#depositPreview');
-      if (!Number.isSafeInteger(end)) { preview.textContent = ''; return; }
-      if (amount > end) { preview.textContent = 'Setoran melebihi kas akhir.'; return; }
-      preview.innerHTML = parent.dailyCashPickup([...others, {...last, status:'closed', cash_end:end, daily_deposit:amount}], true);
-    });
-  }
+  const error = dialog.querySelector('#depositError');
+  if (error) dialog.addEventListener('input', () => { error.textContent = ''; });
 }
 
        function processCloseShift() {
@@ -2260,7 +2253,7 @@ function closeShift() {
 
   const deposit = currentShift === 'shift2' ? parseRupiah(document.getElementById('dailyDeposit')?.value) : null;
   if (currentShift === 'shift2' && (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > endCash)) {
-    document.getElementById('depositPreview').textContent = 'Isi setoran dari Rp0 sampai jumlah kas akhir.';
+    document.getElementById('depositError').textContent = 'Isi setoran dari Rp0 sampai jumlah kas akhir.';
     document.getElementById('dailyDeposit').focus();
     return;
   }
